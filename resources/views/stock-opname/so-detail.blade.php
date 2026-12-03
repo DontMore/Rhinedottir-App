@@ -242,12 +242,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Submit Update via Fetch API
+    // Submit Update via Fetch API - TANPA RELOAD HALAMAN
     document.getElementById('btn-update-stock').addEventListener('click', function() {
         if (!qtyInput.value) {
             Swal.fire('Validation Error', 'Please enter actual quantity.', 'warning');
             return;
         }
+
+        const stockId = document.getElementById('stock-id').value;
+        const newActualQty = parseFloat(qtyInput.value) || 0;
+        const newStatus = statusInput.value;
+        const stockRow = document.getElementById('qty_now_' + stockId);
+        const tr = stockRow ? stockRow.closest('tr') : null;
+
+        // Tampilkan loading state pada tombol
+        const btn = this;
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Saving...';
 
         fetch("{{ route('stock.update') }}", {
             method: 'POST',
@@ -256,9 +268,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 'X-CSRF-TOKEN': '{{ csrf_token() }}' 
             },
             body: JSON.stringify({
-                id: document.getElementById('stock-id').value, 
+                id: stockId,  
                 quantity_actual: qtyInput.value,
-                status: statusInput.value,
+                status: newStatus,
                 catatan: document.getElementById('note').value,
                 user_id: document.getElementById('user-id').value
             })
@@ -266,14 +278,91 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(res => res.json())
         .then(data => {
             closeModal();
-            Swal.fire({ title: 'Success', text: 'Stock opname updated successfully.', icon: 'success' })
-                .then(() => location.reload());
+            
+            // ✅ UPDATE DOM LANGSUNG (tanpa reload)
+            if (stockRow) {
+                // 1. Update nilai Current dengan actual quantity
+                stockRow.textContent = newActualQty;
+                stockRow.classList.add('text-emerald-700');
+                setTimeout(() => stockRow.classList.remove('text-emerald-700'), 1500);
+            }
+            
+            if (tr) {
+                // 2. Update kolom Status (kolom ke-9, index 8)
+                const statusCell = tr.cells[8];
+                if (statusCell) {
+                    statusCell.textContent = newStatus || '-';
+                    statusCell.classList.add('text-emerald-700');
+                    setTimeout(() => statusCell.classList.remove('text-emerald-700'), 1500);
+                }
+                
+                // 3. Update badge SO dari "Pending" jadi "Done"
+                const soCell = tr.cells[9];
+                if (soCell) {
+                    const badge = soCell.querySelector('span');
+                    if (badge) {
+                        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-600/20';
+                        badge.textContent = 'Done';
+                    }
+                }
+            }
+            
+            // 4. Cek apakah semua reagen sudah Done → update badge header & tombol Finalize
+            checkAllDoneAndUpdateHeader();
+            
+            // 5. Tampilkan notifikasi sukses
+            Swal.fire({ 
+                title: 'Success', 
+                text: 'Stock opname updated successfully.', 
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false
+            });
         })
         .catch(err => {
             console.error(err);
             Swal.fire('Error', 'Failed to update stock. Please try again.', 'error');
+        })
+        .finally(() => {
+            // Kembalikan tombol ke state semula
+            btn.disabled = false;
+            btn.innerHTML = originalText;
         });
     });
+
+    /**
+    * ✅ FUNGSI BARU: Cek apakah semua reagen sudah Done
+    * Jika ya, update badge header jadi "Opname Complete" dan disable tombol Finalize
+    */
+    function checkAllDoneAndUpdateHeader() {
+        const allSoBadges = document.querySelectorAll('tbody tr td:nth-child(10) span');
+        let allDone = true;
+        let totalItems = 0;
+        
+        allSoBadges.forEach(badge => {
+            totalItems++;
+            if (badge.textContent.trim() !== 'Done') {
+                allDone = false;
+            }
+        });
+        
+        if (totalItems === 0) return;
+        
+        // Update badge header
+        const headerBadge = document.querySelector('.space-y-6 > div:first-child span.inline-flex');
+        if (headerBadge && allDone) {
+            headerBadge.className = 'inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium ring-1 ring-inset bg-emerald-50 text-emerald-700 ring-emerald-600/20';
+            headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full mr-2 bg-emerald-500"></span> Opname Complete';
+        }
+        
+        // Disable tombol Finalize jika semua sudah Done
+        const finalizeBtn = document.getElementById('btn-finalize');
+        if (finalizeBtn && allDone) {
+            finalizeBtn.disabled = true;
+            finalizeBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            finalizeBtn.title = 'Already finalized';
+        }
+    }
 
     // Generate Stock Confirmation
     document.getElementById('btn-generate').addEventListener('click', function(e) {
