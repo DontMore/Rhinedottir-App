@@ -24,56 +24,55 @@ class StockOpnameController extends Controller
         return Carbon::create()->month($monthNumber)->format('F');
     }
 
+    /**
+     * ✅ DIPERBAIKI: Filter & Auto-create berdasarkan organization_guid
+     */
     public function index(Request $request)
     {
         $user = auth()->user();
+        $orgGuid = $user->organization_guid;
         $yearNow = Carbon::now()->year;
 
-        // ✅ FILTER: Ambil data StockOpname hanya untuk user dalam organisasi yang sama
-        $yearData = StockOpname::where('year', $yearNow)
-            ->whereHas('user', function ($q) use ($user) {
-                $q->where('organization_guid', $user->organization_guid);
-            })
-            ->get();
+        // 1. Cek bulan yang sudah ada HANYA untuk organisasi ini
+        $existingMonths = StockOpname::where('year', $yearNow)
+            ->where('organization_guid', $orgGuid)
+            ->pluck('month')
+            ->toArray();
 
-        $month = $yearData->pluck('month')->toArray();
-        $allMonth = range(1, 12);
-        
-        // Ada bulan yang tidak ada
-        $missMonth = array_diff($allMonth, $month);
+        $allMonths = range(1, 12);
+        $missMonths = array_diff($allMonths, $existingMonths);
 
-        // Menyimpan bulan yang kurang ke database
-        foreach ($missMonth as $m) {
-            StockOpname::create([
-                'month' => $m,
-                'year' => $yearNow,
-                'user_id' => $user->id,
-            ]);
+        // 2. Auto-create bulan yang missing (menggunakan updateOrCreate untuk mencegah duplikat)
+        foreach ($missMonths as $m) {
+            StockOpname::updateOrCreate(
+                [
+                    'month' => $m,
+                    'year' => $yearNow,
+                    'organization_guid' => $orgGuid,
+                ],
+                [
+                    'user_id' => $user->id,
+                    'status' => 0,
+                ]
+            );
         }
 
-        // Build query with filters
+        // 3. Build query dengan filter organisasi
         $query = StockOpname::query()
-            ->whereHas('user', function ($q) use ($user) {
-                $q->where('organization_guid', $user->organization_guid);
-            });
+            ->where('organization_guid', $orgGuid);
 
-        // Apply month filter if selected
         if ($request->filled('month')) {
             $query->where('month', $request->month);
         }
-
-        // Apply year filter if selected
         if ($request->filled('year')) {
             $query->where('year', $request->year);
         }
 
-        // Get filtered data with ordering and pagination
         $data = $query->orderBy('year', 'desc')
             ->orderBy('month', 'desc')
             ->paginate(15)
             ->withQueryString();
 
-        // Add month names to the collection
         $data->getCollection()->transform(function ($item) {
             $item->month_name = $this->getMonthName($item->month);
             return $item;
@@ -82,25 +81,27 @@ class StockOpnameController extends Controller
         return view('stock-opname.so-list', compact('data'));
     }
 
+    /**
+     * ✅ DIPERBAIKI: Filter semua query & perhitungan quantity_before per organisasi
+     */
     public function soDetail(Request $request)
     {
         $user = auth()->user();
+        $orgGuid = $user->organization_guid;
         $month = (int) ($request->input('month') ?? Carbon::now()->format('m'));
         $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
 
-        // ✅ FILTER: Ambil noCatalog hanya untuk organisasi ini
+        // Ambil noCatalog yang sudah ada di stock_histories untuk org ini
         $noCatalog = StockHistory::where('year', $year)
             ->where('month', $month)
-            ->where('organization_guid', $user->organization_guid)
+            ->where('organization_guid', $orgGuid)
             ->pluck('noCatalog')
             ->toArray();
 
-        // Ambil reagen yang memiliki transaksi di organisasi ini
-        $reagents = DB::table('reagens')
-            ->join('reagens_in', 'reagens.noCatalog', '=', 'reagens_in.noCatalog')
-            ->join('users', 'reagens_in.user_id', '=', 'users.id')
-            ->where('users.organization_guid', $user->organization_guid)
-            ->select('reagens.noCatalog', 'reagens.guid as reagen_guid')
+        // Ambil SEMUA reagen aktif milik organisasi ini
+        $reagents = Reagen::where('organization_guid', $orgGuid)
+            ->where('is_active', true)
+            ->select('noCatalog', 'guid as reagen_guid')
             ->distinct()
             ->get();
 
@@ -111,39 +112,34 @@ class StockOpnameController extends Controller
         $previousMonth = $month == 1 ? 12 : $month - 1;
         $previousYear = $month == 1 ? $year - 1 : $year;
 
+        // Auto-create record untuk reagen yang missing
         foreach ($missNoCatalog as $item) {
             $noCatalogItem = $item->noCatalog;
             $reagenGuid = $item->reagen_guid;
-            
             if (empty($noCatalogItem)) continue;
 
             $previousData = StockHistory::where('year', $previousYear)
                 ->where('month', $previousMonth)
                 ->where('noCatalog', $noCatalogItem)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->first();
 
-            $reagenInQuantitySum = DB::table('reagens_in')
-                ->join('users', 'reagens_in.user_id', '=', 'users.id')
-                ->where('users.organization_guid', $user->organization_guid)
-                ->where('reagens_in.noCatalog', $noCatalogItem)
-                ->whereYear('reagens_in.created_at', $year)
-                ->whereMonth('reagens_in.created_at', $month)
-                ->sum('reagens_in.quantity');
+            $reagenInQuantitySum = ReagenIn::where('reagen_guid', $reagenGuid)
+                ->whereYear('created_at', $year)
+                ->whereMonth('created_at', $month)
+                ->sum('quantity');
 
-            $reagenOutQuantitySum = DB::table('logbook_reagens')
-                ->join('users', 'logbook_reagens.user_id', '=', 'users.id')
-                ->where('users.organization_guid', $user->organization_guid)
-                ->where('logbook_reagens.noCatalog', $noCatalogItem)
-                ->whereYear('logbook_reagens.created_at', $year)
-                ->whereMonth('logbook_reagens.created_at', $month)
-                ->sum('logbook_reagens.quantity_taken');
+            $reagenOutQuantitySum = LogbookReagen::where('reagen_guid', $reagenGuid)
+                ->whereYear('created_at', $year)
+                ->whereMonth('created_at', $month)
+                ->sum('quantity_taken');
 
             StockHistory::updateOrCreate(
                 [
                     'month' => $month,
                     'year' => $year,
                     'noCatalog' => $noCatalogItem,
+                    'organization_guid' => $orgGuid,
                 ],
                 [
                     'reagen_guid' => $reagenGuid,
@@ -152,17 +148,16 @@ class StockOpnameController extends Controller
                     'quantity_out' => $reagenOutQuantitySum ?? 0,
                     'quantity_actual' => 0,
                     'stock_opname' => 0,
-                    'organization_guid' => $user->organization_guid, // ✅ Simpan organization_guid
                     'updated_at' => now(),
                 ]
             );
         }
 
-        // ✅ FILTER: Ambil history hanya untuk organisasi ini
+        // Ambil history untuk org ini
         $reagens = StockHistory::with('reagen')
             ->where('year', $year)
             ->where('month', $month)
-            ->where('organization_guid', $user->organization_guid)
+            ->where('organization_guid', $orgGuid)
             ->get()
             ->filter(fn($item) => $item->reagen !== null);
 
@@ -171,46 +166,45 @@ class StockOpnameController extends Controller
             $previousData = StockHistory::where('year', $previousYear)
                 ->where('month', $previousMonth)
                 ->where('noCatalog', $reagen->noCatalog)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->first();
             
             $reagen->quantity_before = $previousData ? $previousData->quantity_actual : 0;
         }
 
-        // ✅ Ambil status Stock Opname untuk organisasi/user ini
+        // ✅ PENTING: Ambil status Stock Opname HANYA untuk organisasi ini
         $stockOpname = StockOpname::where('month', $month)
             ->where('year', $year)
-            ->whereHas('user', function ($q) use ($user) {
-                $q->where('organization_guid', $user->organization_guid);
-            })
+            ->where('organization_guid', $orgGuid)
             ->first();
 
         return view('stock-opname.so-detail', compact('reagens', 'month', 'year', 'stockOpname'));
     }
 
+    /**
+     * ✅ DIPERBAIKI: Generate stock dengan filter organisasi
+     */
     public function generatedSO(Request $request)
     {
         try {
             DB::beginTransaction();
             $user = auth()->user();
+            $orgGuid = $user->organization_guid;
             $month = (int) ($request->input('month') ?? Carbon::now()->format('m'));
             $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
             
             $previousMonth = $month == 1 ? 12 : $month - 1;
             $previousYear = $month == 1 ? $year - 1 : $year;
 
-            // ✅ FILTER: Ambil existing history hanya untuk organisasi ini
             $existingStockHistories = StockHistory::where('year', $year)
                 ->where('month', $month)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->get()
                 ->keyBy('noCatalog');
 
-            $reagents = DB::table('reagens')
-                ->join('reagens_in', 'reagens.noCatalog', '=', 'reagens_in.noCatalog')
-                ->join('users', 'reagens_in.user_id', '=', 'users.id')
-                ->where('users.organization_guid', $user->organization_guid)
-                ->select('reagens.noCatalog', 'reagens.guid as reagen_guid')
+            $reagents = Reagen::where('organization_guid', $orgGuid)
+                ->where('is_active', true)
+                ->select('noCatalog', 'guid as reagen_guid')
                 ->distinct()
                 ->get();
 
@@ -218,6 +212,7 @@ class StockOpnameController extends Controller
                 $noCatalogItem = $item->noCatalog;
                 $reagenGuid = $item->reagen_guid;
 
+                // Skip jika sudah di-finalize
                 if (isset($existingStockHistories[$noCatalogItem]) && $existingStockHistories[$noCatalogItem]->stock_opname == 1) {
                     continue;
                 }
@@ -225,32 +220,27 @@ class StockOpnameController extends Controller
                 $previousData = StockHistory::where('year', $previousYear)
                     ->where('month', $previousMonth)
                     ->where('noCatalog', $noCatalogItem)
-                    ->where('organization_guid', $user->organization_guid)
+                    ->where('organization_guid', $orgGuid)
                     ->first();
                 
                 $quantityBefore = $previousData ? $previousData->quantity_actual : 0;
 
-                $reagenInQuantitySum = DB::table('reagens_in')
-                    ->join('users', 'reagens_in.user_id', '=', 'users.id')
-                    ->where('users.organization_guid', $user->organization_guid)
-                    ->where('reagens_in.noCatalog', $noCatalogItem)
-                    ->whereYear('reagens_in.created_at', $year)
-                    ->whereMonth('reagens_in.created_at', $month)
-                    ->sum('reagens_in.quantity');
+                $reagenInQuantitySum = ReagenIn::where('reagen_guid', $reagenGuid)
+                    ->whereYear('created_at', $year)
+                    ->whereMonth('created_at', $month)
+                    ->sum('quantity');
 
-                $reagenOutQuantitySum = DB::table('logbook_reagens')
-                    ->join('users', 'logbook_reagens.user_id', '=', 'users.id')
-                    ->where('users.organization_guid', $user->organization_guid)
-                    ->where('logbook_reagens.noCatalog', $noCatalogItem)
-                    ->whereYear('logbook_reagens.created_at', $year)
-                    ->whereMonth('logbook_reagens.created_at', $month)
-                    ->sum('logbook_reagens.quantity_taken');
+                $reagenOutQuantitySum = LogbookReagen::where('reagen_guid', $reagenGuid)
+                    ->whereYear('created_at', $year)
+                    ->whereMonth('created_at', $month)
+                    ->sum('quantity_taken');
 
                 StockHistory::updateOrCreate(
                     [
                         'month' => $month,
                         'year' => $year,
                         'noCatalog' => $noCatalogItem,
+                        'organization_guid' => $orgGuid,
                     ],
                     [
                         'reagen_guid' => $reagenGuid,
@@ -259,23 +249,22 @@ class StockOpnameController extends Controller
                         'quantity_out' => $reagenOutQuantitySum ?? 0,
                         'quantity_actual' => isset($existingStockHistories[$noCatalogItem]) ? $existingStockHistories[$noCatalogItem]->quantity_actual : 0,
                         'stock_opname' => isset($existingStockHistories[$noCatalogItem]) ? $existingStockHistories[$noCatalogItem]->stock_opname : 0,
-                        'organization_guid' => $user->organization_guid, // ✅ Simpan organization_guid
                         'updated_at' => now()
                     ]
                 );
             }
 
             DB::commit();
-
+            
             $reagens = StockHistory::with('reagen')
                 ->where('year', $year)
                 ->where('month', $month)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->get();
 
             Alert::success('Success!', 'Stock data has been generated successfully');
             return view('stock-opname.so-detail', compact('reagens', 'month', 'year'));
-
+            
         } catch (\Exception $e) {
             DB::rollback();
             Log::error('Generate Stock Error: ' . $e->getMessage());
@@ -288,25 +277,25 @@ class StockOpnameController extends Controller
     {
         try {
             $user = auth()->user();
+            $orgGuid = $user->organization_guid;
             $timezone = config('app.timezone');
             $month = (int) ($request->input('month') ?? Carbon::now()->format('m'));
             $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
-
+            
             $previousMonth = $month == 1 ? 12 : $month - 1;
             $previousYear = $month == 1 ? $year - 1 : $year;
 
-            // ✅ FILTER: Ambil history hanya untuk organisasi ini
             $reagens = StockHistory::with('reagen')
                 ->where('year', $year)
                 ->where('month', $month)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->get();
 
-            $reagens->each(function ($reagen) use ($previousYear, $previousMonth, $user) {
+            $reagens->each(function ($reagen) use ($previousYear, $previousMonth, $orgGuid) {
                 $previousData = StockHistory::where('year', $previousYear)
                     ->where('month', $previousMonth)
                     ->where('noCatalog', $reagen->noCatalog)
-                    ->where('organization_guid', $user->organization_guid)
+                    ->where('organization_guid', $orgGuid)
                     ->first();
                 
                 $reagen->quantity_before = $previousData ? $previousData->quantity_actual : 0;
@@ -324,7 +313,6 @@ class StockOpnameController extends Controller
 
             $pdf = PDF::loadView('stock-opname.stock-report', $data);
             return $pdf->stream('stock_opname_report_' . $year . '_' . $month . '.pdf');
-
         } catch (\Exception $e) {
             Log::error('Generate Stock Report Error: ' . $e->getMessage());
             Alert::error('Error!', 'Failed to generate stock report');
@@ -332,11 +320,15 @@ class StockOpnameController extends Controller
         }
     }
 
+    /**
+     * ✅ DIPERBAIKI: Update quantities dengan filter organisasi & updateOrCreate yang aman
+     */
     public function updateQuantities(Request $request)
     {
         try {
             DB::beginTransaction();
             $user = auth()->user();
+            $orgGuid = $user->organization_guid;
             $month = (int) ($request->input('month') ?? Carbon::now()->format('m'));
             $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
             
@@ -348,9 +340,8 @@ class StockOpnameController extends Controller
             $updatedQuantities = json_decode($quantityActualJson, true);
 
             foreach ($updatedQuantities as $id => $quantity) {
-                // ✅ Pastikan update hanya untuk data milik organisasi ini
                 $stockHistory = StockHistory::where('id', $id)
-                    ->where('organization_guid', $user->organization_guid)
+                    ->where('organization_guid', $orgGuid)
                     ->firstOrFail();
                     
                 $stockHistory->quantity_actual = $quantity;
@@ -358,10 +349,9 @@ class StockOpnameController extends Controller
                 $stockHistory->save();
             }
 
-            // ✅ FILTER: Ambil history hanya untuk organisasi ini
             $reagens = StockHistory::where('year', $year)
                 ->where('month', $month)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->get();
 
             $totalSelisih = 0;
@@ -372,14 +362,15 @@ class StockOpnameController extends Controller
                 $totalSelisih += abs($selisih);
             }
 
-            // Update or create stock opname record
+            // ✅ KRITIS: Match key harus include organization_guid agar tidak menimpa org lain
             StockOpname::updateOrCreate(
                 [
                     'month' => $month,
                     'year' => $year,
-                    'user_id' => $user->id
+                    'organization_guid' => $orgGuid,
                 ],
                 [
+                    'user_id' => $user->id,
                     'status' => ($totalSelisih == 0) ? 1 : 0,
                     'updated_at' => now()
                 ]
@@ -388,7 +379,6 @@ class StockOpnameController extends Controller
             DB::commit();
             Alert::success('Success!', 'Data Stock Opname berhasil disimpan');
             return redirect()->back()->with('success', 'Stock opname updated successfully');
-
         } catch (\Exception $e) {
             DB::rollback();
             Log::error('Stock Opname Update Error: ' . $e->getMessage());
@@ -407,7 +397,7 @@ class StockOpnameController extends Controller
             ->where('id', $id)
             ->where('month', $bulan)
             ->where('year', $tahun)
-            ->where('organization_guid', $user->organization_guid) // ✅ Security filter
+            ->where('organization_guid', $user->organization_guid)
             ->first();
 
         if (!$stockHistory) {
@@ -423,7 +413,6 @@ class StockOpnameController extends Controller
     public function update(Request $request)
     {
         $user = auth()->user();
-        
         $validator = Validator::make($request->all(), [
             'id' => 'required',
             'quantity_actual' => 'required|numeric',
@@ -436,7 +425,6 @@ class StockOpnameController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        // ✅ Security: Pastikan update hanya untuk data milik organisasi ini
         $updateResult = DB::table('stock_histories')
             ->where('id', $request->id)
             ->where('organization_guid', $user->organization_guid)
@@ -831,36 +819,42 @@ class StockOpnameController extends Controller
         $history = StockHistory::with('reagen')
             ->where('month', $month)
             ->where('year', $year)
-            ->where('organization_guid', $user->organization_guid) // ✅ Security filter
+            ->where('organization_guid', $user->organization_guid)
             ->get();
 
         return response()->json($history);
     }
 
+    /**
+     * ✅ DIPERBAIKI: Finalize dengan match key organization_guid
+     */
     public function finalizeStockOpname(Request $request)
     {
         try {
             $user = auth()->user();
+            $orgGuid = $user->organization_guid;
             $month = (int) ($request->input('month') ?? Carbon::now()->format('m'));
             $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
 
-            // ✅ FILTER: Ambil data hanya untuk organisasi ini
+            // 1. Ambil data HANYA untuk organisasi ini
             $reagens = StockHistory::where('year', $year)
                 ->where('month', $month)
-                ->where('organization_guid', $user->organization_guid)
+                ->where('organization_guid', $orgGuid)
                 ->get();
 
             $totalItems = $reagens->count();
             $completedItems = $reagens->where('stock_opname', 1)->count();
 
             if ($totalItems > 0 && $totalItems === $completedItems) {
+                // 2. Update/Create record HANYA untuk organisasi ini
                 StockOpname::updateOrCreate(
                     [
                         'month' => $month,
                         'year' => $year,
-                        'user_id' => $user->id
+                        'organization_guid' => $orgGuid, // ✅ KRITIS: Mencegah status bocor ke org lain
                     ],
                     [
+                        'user_id' => $user->id,
                         'status' => 1,
                         'updated_at' => now()
                     ]
