@@ -24,9 +24,17 @@ use App\Exports\ReagenListExport;
 
 class ReportController extends Controller
 {
+    /**
+     * ✅ DIPERBAIKI: Filter StockOpname berdasarkan organization_guid
+     */
     public function index()
     {
-        $report = StockOpname::all();
+        $user = auth()->user();
+        
+        $report = StockOpname::whereHas('user', function ($q) use ($user) {
+            $q->where('organization_guid', $user->organization_guid);
+        })->get();
+        
         return view('report.report', compact('report'));
     }
 
@@ -34,56 +42,56 @@ class ReportController extends Controller
     {
         $user = auth()->user();
         $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
-
+        
         $reagens = Reagen::where('organization_guid', $user->organization_guid)
             ->orderBy('nameReagen')
             ->get(['guid', 'nameReagen', 'noCatalog', 'merk', 'packSize']);
-
+        
         $reagenGuids = $reagens->pluck('guid');
 
         // reagen in: from reagens_in table
         $reagenIn = ReagenIn::select(
-                'reagen_guid',
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(quantity) as qty_in')
-            )
-            ->whereYear('created_at', $year)
-            ->whereIn('reagen_guid', $reagenGuids)
-            ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
-            ->get()
-            ->groupBy('reagen_guid');
+            'reagen_guid',
+            DB::raw('MONTH(created_at) as month'),
+            DB::raw('SUM(quantity) as qty_in')
+        )
+        ->whereYear('created_at', $year)
+        ->whereIn('reagen_guid', $reagenGuids)
+        ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
+        ->get()
+        ->groupBy('reagen_guid');
 
         // reagen out: from logbook_reagens table
         $reagenOut = LogbookReagen::select(
-                'reagen_guid',
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(quantity_taken) as qty_out')
-            )
-            ->whereYear('created_at', $year)
-            ->whereIn('reagen_guid', $reagenGuids)
-            ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
-            ->get()
-            ->groupBy('reagen_guid');
+            'reagen_guid',
+            DB::raw('MONTH(created_at) as month'),
+            DB::raw('SUM(quantity_taken) as qty_out')
+        )
+        ->whereYear('created_at', $year)
+        ->whereIn('reagen_guid', $reagenGuids)
+        ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
+        ->get()
+        ->groupBy('reagen_guid');
 
         // stock actual: from stock_histories table (uses stored month/year columns)
         $stockActual = StockHistory::select(
-                'reagen_guid',
-                'month',
-                'year',
-                DB::raw('SUM(quantity_actual) as qty_actual')
-            )
-            ->where('year', $year)
-            ->whereIn('reagen_guid', $reagenGuids)
-            ->groupBy('reagen_guid', 'month', 'year')
-            ->get()
-            ->groupBy('reagen_guid');
+            'reagen_guid',
+            'month',
+            'year',
+            DB::raw('SUM(quantity_actual) as qty_actual')
+        )
+        ->where('year', $year)
+        ->whereIn('reagen_guid', $reagenGuids)
+        ->groupBy('reagen_guid', 'month', 'year')
+        ->get()
+        ->groupBy('reagen_guid');
 
         // Normalize to arrays Jan-Dec for each reagen
         $data = $reagens->map(function ($reagen) use ($reagenIn, $reagenOut, $stockActual) {
             $inMonths = $reagenIn->get($reagen->guid, collect());
             $outMonths = $reagenOut->get($reagen->guid, collect());
             $stockMonths = $stockActual->get($reagen->guid, collect());
-
+            
             $inByMonth = $inMonths->keyBy('month')->toArray();
             $outByMonth = $outMonths->keyBy('month')->toArray();
             $stockByMonth = $stockMonths->keyBy('month')->toArray();
@@ -110,9 +118,8 @@ class ReportController extends Controller
     {
         $user = auth()->user();
         $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
-
         $filename = "reagen_monthly_report_{$user->organization_guid}_{$year}.xlsx";
-
+        
         return Excel::download(
             new ReagenMonthlyReportExport($year, $user->organization_guid),
             $filename
@@ -123,53 +130,52 @@ class ReportController extends Controller
     {
         $user = auth()->user();
         $year = (int) ($request->input('year') ?? Carbon::now()->format('Y'));
-
-        // Reuse the same aggregation logic as the main screen
+        
         $reagens = Reagen::where('organization_guid', $user->organization_guid)
             ->orderBy('nameReagen')
             ->get(['guid', 'nameReagen', 'noCatalog']);
-
+        
         $reagenGuids = $reagens->pluck('guid');
 
         $reagenIn = ReagenIn::select(
-                'reagen_guid',
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(quantity) as qty_in')
-            )
-            ->whereYear('created_at', $year)
-            ->whereIn('reagen_guid', $reagenGuids)
-            ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
-            ->get()
-            ->groupBy('reagen_guid');
+            'reagen_guid',
+            DB::raw('MONTH(created_at) as month'),
+            DB::raw('SUM(quantity) as qty_in')
+        )
+        ->whereYear('created_at', $year)
+        ->whereIn('reagen_guid', $reagenGuids)
+        ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
+        ->get()
+        ->groupBy('reagen_guid');
 
         $reagenOut = LogbookReagen::select(
-                'reagen_guid',
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(quantity_taken) as qty_out')
-            )
-            ->whereYear('created_at', $year)
-            ->whereIn('reagen_guid', $reagenGuids)
-            ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
-            ->get()
-            ->groupBy('reagen_guid');
+            'reagen_guid',
+            DB::raw('MONTH(created_at) as month'),
+            DB::raw('SUM(quantity_taken) as qty_out')
+        )
+        ->whereYear('created_at', $year)
+        ->whereIn('reagen_guid', $reagenGuids)
+        ->groupBy('reagen_guid', DB::raw('MONTH(created_at)'))
+        ->get()
+        ->groupBy('reagen_guid');
 
         $stockActual = StockHistory::select(
-                'reagen_guid',
-                'month',
-                'year',
-                DB::raw('SUM(quantity_actual) as qty_actual')
-            )
-            ->where('year', $year)
-            ->whereIn('reagen_guid', $reagenGuids)
-            ->groupBy('reagen_guid', 'month', 'year')
-            ->get()
-            ->groupBy('reagen_guid');
+            'reagen_guid',
+            'month',
+            'year',
+            DB::raw('SUM(quantity_actual) as qty_actual')
+        )
+        ->where('year', $year)
+        ->whereIn('reagen_guid', $reagenGuids)
+        ->groupBy('reagen_guid', 'month', 'year')
+        ->get()
+        ->groupBy('reagen_guid');
 
         $data = $reagens->map(function ($reagen) use ($reagenIn, $reagenOut, $stockActual) {
             $inMonths = $reagenIn->get($reagen->guid, collect());
             $outMonths = $reagenOut->get($reagen->guid, collect());
             $stockMonths = $stockActual->get($reagen->guid, collect());
-
+            
             $inByMonth = $inMonths->keyBy('month')->toArray();
             $outByMonth = $outMonths->keyBy('month')->toArray();
             $stockByMonth = $stockMonths->keyBy('month')->toArray();
@@ -202,14 +208,12 @@ class ReportController extends Controller
     public function reportDetail(Request $request)
     {
         $user = auth()->user();
-
+        
         $query = LogbookReagen::with(['reagen', 'user'])
             ->whereHas('user', function ($q) use ($user) {
-                // ✅ PERBAIKAN: organization_id → organization_guid
                 $q->where('organization_guid', $user->organization_guid);
             });
 
-        // Only apply date filters if dates are provided
         if ($request->filled('start_date')) {
             $query->whereDate('created_at', '>=', $request->start_date);
         }
@@ -221,7 +225,7 @@ class ReportController extends Controller
         }
 
         $logbooks = $query->orderBy('created_at', 'desc')->get();
-
+        
         $reagens = Reagen::where('organization_guid', $user->organization_guid)
             ->orderBy('nameReagen')
             ->get();
@@ -229,17 +233,26 @@ class ReportController extends Controller
         return view('report.report-detail', compact('logbooks', 'reagens'));
     }
 
+    /**
+     * ✅ DIPERBAIKI: Filter StockHistory berdasarkan organization_guid
+     */
     public function generatePDF(Request $request)
     {
+        $user = auth()->user();
         $timezone = config('app.timezone');
         $month = $request->input('month') ?? Carbon::now()->format('m');
         $currentMonth = $request->input('month') ?? Carbon::now()->format('m');
         $carbonMonth = Carbon::createFromFormat('m', $currentMonth);
         $formattedMonth = $carbonMonth->format('F');
         $year = $request->input('year') ?? Carbon::now()->format('Y');
-
-        $reagens = StockHistory::whereYear('created_at', $year)
+        
+        // ✅ FILTER: Tambahkan whereHas untuk organization_guid
+        $reagens = StockHistory::with('reagen')
+            ->whereYear('created_at', $year)
             ->whereMonth('created_at', $month)
+            ->whereHas('reagen', function ($q) use ($user) {
+                $q->where('organization_guid', $user->organization_guid);
+            })
             ->get();
 
         $data = [
@@ -256,10 +269,9 @@ class ReportController extends Controller
     public function generateLogbookPDF(Request $request)
     {
         $user = auth()->user();
-
+        
         $query = LogbookReagen::with(['reagen', 'user'])
             ->whereHas('user', function ($q) use ($user) {
-                // ✅ PERBAIKAN: organization_id → organization_guid
                 $q->where('organization_guid', $user->organization_guid);
             });
 
@@ -279,7 +291,7 @@ class ReportController extends Controller
             'title' => 'Logbook Report',
             'start_date' => $request->start_date ?? 'All time',
             'end_date' => $request->end_date ?? 'All time',
-            'reagen_filter' => $request->reagen ? Reagen::where('reagen_guid', $request->reagen)->first()->nameReagen : 'All reagens',
+            'reagen_filter' => $request->reagen ? Reagen::where('guid', $request->reagen)->first()->nameReagen : 'All reagens',
             'logbooks' => $logbooks,
             'generated_at' => Carbon::now()->format('d/m/Y H:i:s')
         ];
@@ -290,12 +302,15 @@ class ReportController extends Controller
 
     public function exportExcel(Request $request)
     {
+        $user = auth()->user();
         $filename = 'logbook_report_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+        
         return Excel::download(
             new LogbookExport(
                 $request->start_date,
                 $request->end_date,
-                $request->reagen
+                $request->reagen,
+                $user->organization_guid // ✅ Tambahkan organization_guid
             ),
             $filename
         );
@@ -304,7 +319,7 @@ class ReportController extends Controller
     public function historicalReport(Request $request)
     {
         $user = auth()->user();
-
+        
         // Get Reagen In data
         $reagenInQuery = ReagenIn::with(['reagen'])
             ->join('users', 'reagens_in.user_id', '=', 'users.id')
@@ -328,7 +343,7 @@ class ReportController extends Controller
                 'logbook_reagens.reagen_guid',
                 'logbook_reagens.id as Id',
                 DB::raw('CAST(logbook_reagens.quantity_taken AS SIGNED) as quantity'),
-                'logbook_reagens.note as description', 
+                'logbook_reagens.note as description',
                 'users.name as user_name',
                 DB::raw("'out' as transaction_type")
             );
@@ -351,29 +366,27 @@ class ReportController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        // ✅ FIX: Buang baris yang relasi reagen-nya NULL (reagen terhapus / reagen_guid kosong)
-        //    agar tidak terjadi error "Attempt to read property 'guid' on null"
+        // FIX: Buang baris yang relasi reagen-nya NULL
         $histories = $histories->filter(function ($item) {
             return $item->reagen !== null;
         })->values();
 
-        // ✅ Summary sekarang aman karena semua item pasti punya reagen
+        // Summary
         $summary = [
             'total_in' => $histories->where('transaction_type', 'in')->sum('quantity'),
             'total_out' => $histories->where('transaction_type', 'out')->sum('quantity'),
             'per_reagen' => $histories->groupBy(function ($item) {
-                    return $item->reagen->guid . '|' . $item->reagen->nameReagen;
-                })
-                ->map(function ($group) {
-                    $first = $group->first();
-                    return [
-                        // ✅ FIX: pakai atribut yang benar (noCatalog & guid dari model Reagen)
-                        'no_catalog' => $first->reagen->noCatalog ?? '-',
-                        'name' => $first->reagen->nameReagen,
-                        'in' => $group->where('transaction_type', 'in')->sum('quantity'),
-                        'out' => $group->where('transaction_type', 'out')->sum('quantity'),
-                    ];
-                })->values(),
+                return $item->reagen->guid . '|' . $item->reagen->nameReagen;
+            })
+            ->map(function ($group) {
+                $first = $group->first();
+                return [
+                    'no_catalog' => $first->reagen->noCatalog ?? '-',
+                    'name' => $first->reagen->nameReagen,
+                    'in' => $group->where('transaction_type', 'in')->sum('quantity'),
+                    'out' => $group->where('transaction_type', 'out')->sum('quantity'),
+                ];
+            })->values(),
         ];
 
         $reagens = Reagen::where('organization_guid', $user->organization_guid)
@@ -386,35 +399,32 @@ class ReportController extends Controller
     public function reagenList()
     {
         $user = auth()->user();
-
+        
         $reagens = Reagen::select('guid as reagen_guid', 'noCatalog', 'nameReagen', 'merk', 'packSize')
-            ->where('organization_guid', $user->organization_guid) // ✅ Filter langsung, lebih reliable
-            ->withSum('stocks as total_quantity', 'quantity')      // ✅ Total stok saat ini
+            ->where('organization_guid', $user->organization_guid)
+            ->withSum('stocks as total_quantity', 'quantity')
             ->orderBy('nameReagen')
             ->get();
 
         return view('report.reagen-list', compact('reagens'));
     }
 
-    // ============================================
-    // ✅ BARU: Export Reagen List ke Excel
-    // ============================================
     public function exportReagenListExcel()
     {
         $user = auth()->user();
         $filename = 'reagen_list_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
-
+        
         return Excel::download(new ReagenListExport($user->organization_guid), $filename);
     }
 
     public function generateHistoricalPDF(Request $request)
     {
         $user = auth()->user();
-
-        // Get Reagen In data, filter by organization_guid
+        
+        // Get Reagen In data
         $reagenInQuery = ReagenIn::with(['reagen'])
             ->join('users', 'reagens_in.user_id', '=', 'users.id')
-            ->where('users.organization_guid', $user->organization_guid) // ✅ Fixed
+            ->where('users.organization_guid', $user->organization_guid)
             ->select(
                 'reagens_in.created_at',
                 'reagens_in.reagen_guid',
@@ -425,10 +435,10 @@ class ReportController extends Controller
                 DB::raw("'in' as transaction_type")
             );
 
-        // Get Logbook (Reagen Out) data, filter by organization_guid
+        // Get Logbook (Reagen Out) data
         $reagenOutQuery = LogbookReagen::with(['reagen'])
             ->join('users', 'logbook_reagens.user_id', '=', 'users.id')
-            ->where('users.organization_guid', $user->organization_guid) // ✅ Fixed
+            ->where('users.organization_guid', $user->organization_guid)
             ->select(
                 'logbook_reagens.created_at',
                 'logbook_reagens.reagen_guid',
@@ -439,7 +449,7 @@ class ReportController extends Controller
                 DB::raw("'out' as transaction_type")
             );
 
-        // Apply filters to both queries
+        // Apply filters
         if ($request->has('start_date')) {
             $reagenInQuery->whereDate('reagens_in.created_at', '>=', $request->start_date);
             $reagenOutQuery->whereDate('logbook_reagens.created_at', '>=', $request->start_date);
@@ -453,7 +463,6 @@ class ReportController extends Controller
             $reagenOutQuery->where('logbook_reagens.reagen_guid', $request->reagen);
         }
 
-        // Combine both queries
         $histories = $reagenInQuery->union($reagenOutQuery)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -463,17 +472,17 @@ class ReportController extends Controller
             'total_in' => $histories->where('transaction_type', 'in')->sum('quantity'),
             'total_out' => $histories->where('transaction_type', 'out')->sum('quantity'),
             'per_reagen' => $histories->groupBy(function ($item) {
-                return $item->reagen->reagen_guid . '|' . $item->reagen->nameReagen;
+                return $item->reagen->guid . '|' . $item->reagen->nameReagen;
             })
-                ->map(function ($group) {
-                    list($reagen_guid, $nameReagen) = explode('|', $group->first()->reagen->reagen_guid . '|' . $group->first()->reagen->nameReagen);
-                    return [
-                        'no_catalog' => $reagen_guid,
-                        'name' => $nameReagen,
-                        'in' => $group->where('transaction_type', 'in')->sum('quantity'),
-                        'out' => $group->where('transaction_type', 'out')->sum('quantity')
-                    ];
-                })->values()
+            ->map(function ($group) {
+                $first = $group->first();
+                return [
+                    'no_catalog' => $first->reagen->noCatalog ?? '-',
+                    'name' => $first->reagen->nameReagen,
+                    'in' => $group->where('transaction_type', 'in')->sum('quantity'),
+                    'out' => $group->where('transaction_type', 'out')->sum('quantity'),
+                ];
+            })->values(),
         ];
 
         $data = [
@@ -490,38 +499,57 @@ class ReportController extends Controller
 
     public function exportHistoricalExcel(Request $request)
     {
+        $user = auth()->user();
         $filename = 'historical_report_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+        
         return Excel::download(
             new HistoricalExport(
                 $request->start_date,
                 $request->end_date,
-                $request->reagen
+                $request->reagen,
+                $user->organization_guid // ✅ Tambahkan organization_guid
             ),
             $filename
         );
     }
 
+    /**
+     * ✅ DIPERBAIKI: Filter StockHistory berdasarkan organization_guid
+     */
     public function stockOpnameReport(Request $request)
     {
+        $user = auth()->user();
         $month = $request->input('month') ?? Carbon::now()->format('m');
         $year = $request->input('year') ?? Carbon::now()->format('Y');
-
-        $stocks = StockHistory::with(['reagen'])
+        
+        // ✅ FILTER: Tambahkan whereHas untuk organization_guid
+        $stocks = StockHistory::with('reagen')
             ->where('month', $month)
             ->where('year', $year)
+            ->whereHas('reagen', function ($q) use ($user) {
+                $q->where('organization_guid', $user->organization_guid);
+            })
             ->get();
 
         return view('report.stock-opname-report', compact('stocks', 'month', 'year'));
     }
 
+    /**
+     * ✅ DIPERBAIKI: Filter StockHistory berdasarkan organization_guid
+     */
     public function generateStockOpnamePDF(Request $request)
     {
+        $user = auth()->user();
         $month = $request->input('month') ?? Carbon::now()->format('m');
         $year = $request->input('year') ?? Carbon::now()->format('Y');
-
-        $stocks = StockHistory::with(['reagen'])
+        
+        // ✅ FILTER: Tambahkan whereHas untuk organization_guid
+        $stocks = StockHistory::with('reagen')
             ->where('month', $month)
             ->where('year', $year)
+            ->whereHas('reagen', function ($q) use ($user) {
+                $q->where('organization_guid', $user->organization_guid);
+            })
             ->get();
 
         $data = [
@@ -537,24 +565,29 @@ class ReportController extends Controller
 
     public function exportStockOpnameExcel(Request $request)
     {
+        $user = auth()->user();
         $month = $request->input('month') ?? Carbon::now()->format('m');
         $year = $request->input('year') ?? Carbon::now()->format('Y');
         $filename = "stock_opname_report_{$year}_{$month}.xlsx";
-        return Excel::download(new StockOpnameExport($month, $year), $filename);
+        
+        return Excel::download(
+            new StockOpnameExport($month, $year, $user->organization_guid), // ✅ Tambahkan organization_guid
+            $filename
+        );
     }
 
     public function expiredReagen(Request $request)
     {
         $user = auth()->user();
-
+        
         $query = ReagenIn::with(['reagen'])
             ->whereNotNull('expiredDate')
             ->where(function ($q) {
                 $q->whereDate('expiredDate', '<=', now()->addMonths(3))
-                    ->orWhereDate('expiredDate', '<', now());
+                  ->orWhereDate('expiredDate', '<', now());
             });
 
-        // ✅ Filter by organization_guid
+        // Filter by organization_guid
         $query->whereHas('user', function ($q) use ($user) {
             $q->where('organization_guid', $user->organization_guid);
         });
@@ -564,26 +597,27 @@ class ReportController extends Controller
                 $query->whereDate('expiredDate', '<', now());
             } elseif ($request->expired_status === 'near') {
                 $query->whereDate('expiredDate', '>', now())
-                    ->whereDate('expiredDate', '<=', now()->addMonths(3));
+                      ->whereDate('expiredDate', '<=', now()->addMonths(3));
             }
         }
 
         $reagents = $query->orderBy('expiredDate')->get();
+
         return view('report.expired-reagen', compact('reagents'));
     }
 
     public function exportExpiredPDF(Request $request)
     {
         $user = auth()->user();
-
+        
         $query = ReagenIn::with(['reagen'])
             ->whereNotNull('expiredDate')
             ->where(function ($q) {
                 $q->whereDate('expiredDate', '<=', now()->addMonths(3))
-                    ->orWhereDate('expiredDate', '<', now());
+                  ->orWhereDate('expiredDate', '<', now());
             });
 
-        // ✅ Filter by organization_guid
+        // Filter by organization_guid
         $query->whereHas('user', function ($q) use ($user) {
             $q->where('organization_guid', $user->organization_guid);
         });
@@ -593,7 +627,7 @@ class ReportController extends Controller
                 $query->whereDate('expiredDate', '<', now());
             } elseif ($request->expired_status === 'near') {
                 $query->whereDate('expiredDate', '>', now())
-                    ->whereDate('expiredDate', '<=', now()->addMonths(3));
+                      ->whereDate('expiredDate', '<=', now()->addMonths(3));
             }
         }
 
@@ -611,18 +645,21 @@ class ReportController extends Controller
 
     public function exportExpiredExcel(Request $request)
     {
+        $user = auth()->user();
         $filename = 'expired_reagen_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
-        return Excel::download(new ExpiredReagenExport($request->expired_status), $filename);
+        
+        return Excel::download(
+            new ExpiredReagenExport($request->expired_status, $user->organization_guid), // ✅ Tambahkan organization_guid
+            $filename
+        );
     }
 
     public function generateReagenListPDF()
     {
         $user = auth()->user();
-
+        
         $reagens = Reagen::select('guid as reagen_guid', 'noCatalog', 'nameReagen', 'merk', 'packSize')
-            ->whereHas('reagenIn.user', function ($q) use ($user) {
-                $q->where('organization_guid', $user->organization_guid); // ✅ Fixed
-            })
+            ->where('organization_guid', $user->organization_guid)
             ->withCount(['stocks as total_quantity' => function ($query) {
                 $query->select(DB::raw('SUM(quantity)'));
             }])
