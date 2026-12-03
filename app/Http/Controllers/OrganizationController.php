@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Http\Request;
+use RealRashid\SweetAlert\Facades\Alert;
 
 class OrganizationController extends Controller
 {
@@ -22,7 +23,8 @@ class OrganizationController extends Controller
 
         Organization::create($validated);
 
-        return redirect()->route('superadmin.index')->with('success', 'Organization created successfully');
+        Alert::success('Success', 'Organization created successfully');
+        return redirect()->route('superadmin.index');
     }
 
     public function show($id)
@@ -40,7 +42,7 @@ class OrganizationController extends Controller
     public function update(Request $request, $id)
     {
         $organization = Organization::findOrFail($id);
-        
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'note' => 'nullable|string'
@@ -48,7 +50,8 @@ class OrganizationController extends Controller
 
         $organization->update($validated);
 
-        return redirect()->route('superadmin.index')->with('success', 'Organization updated successfully');
+        Alert::success('Success', 'Organization updated successfully');
+        return redirect()->route('superadmin.index');
     }
 
     public function destroy($id)
@@ -56,13 +59,19 @@ class OrganizationController extends Controller
         $organization = Organization::findOrFail($id);
         $organization->delete();
 
-        return redirect()->route('superadmin.index')->with('success', 'Organization deleted successfully');
+        Alert::success('Success', 'Organization deleted successfully');
+        return redirect()->route('superadmin.index');
     }
 
+    /**
+     * ✅ PERBAIKAN: Ganti 'organization_id' menjadi 'organization_guid'
+     */
     public function settings($id)
     {
         $organization = Organization::findOrFail($id);
-        $users = User::where('organization_id', $id)->get();
+
+        // ✅ PERBAIKAN: organization_id → organization_guid
+        $users = User::where('organization_guid', $id)->get();
 
         return view('organization.settings', compact('organization', 'users'));
     }
@@ -73,23 +82,29 @@ class OrganizationController extends Controller
         return view('organization.add-user', compact('organization'));
     }
 
+    /**
+     * ✅ PERBAIKAN: Ganti 'organization_id' menjadi 'organization_guid'
+     */
     public function storeUser(Request $request, $id)
     {
         $organization = Organization::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name'     => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email'    => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|string',
+            'role'     => 'required|string',
         ]);
 
         $validated['password'] = bcrypt($validated['password']);
-        $validated['organization_id'] = $id;
+
+        // ✅ PERBAIKAN: organization_id → organization_guid
+        $validated['organization_guid'] = $id;
 
         User::create($validated);
 
-        return redirect()->route('organization.settings', $id)->with('success', 'User added successfully');
+        Alert::success('Success', 'User added successfully');
+        return redirect()->route('organization.settings', $id);
     }
 }
