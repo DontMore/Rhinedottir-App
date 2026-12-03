@@ -596,18 +596,55 @@ class ManagementStockController extends Controller
         return view('management-stock.add-stock-reagen', compact('reagen'));
     }
 
-    public function generateLabel($id)
+    public function generateLabel($guid)
     {
         $user = auth()->user();
-        $data = ReagenIn::whereHas('user', function ($q) use ($user) {
-            $q->where('organization_guid', $user->organization_guid);
-        })->find($id);
 
-        if (!$data) abort(404, 'Data tidak ditemukan atau tidak memiliki akses.');
+        $data = ReagenIn::where('organization_guid', $user->organization_guid)
+            ->where('guid', $guid)
+            ->firstOrFail();
 
-        $qrCode = QrCode::size(100)->generate(url('/qrcode/' . $id));
-        $pdf = PDF::loadView('management-stock.reagen-label', compact('data', 'qrCode'));
-        return $pdf->stream('reagen-label.pdf');
+        // Encode URL ke matriks QR menggunakan BaconQrCode\Encoder\Encoder
+        $qrData = \BaconQrCode\Encoder\Encoder::encode(
+            url('/qrcode/' . $data->guid),
+            \BaconQrCode\Common\ErrorCorrectionLevel::M()
+        );
+        $matrix = $qrData->getMatrix();
+        $matrixSize = $matrix->getWidth();
+
+        // Gambar QR Code ke PNG asli menggunakan PHP GD
+        $scale = 8;
+        $margin = 1;
+        $imgSize = ($matrixSize + $margin * 2) * $scale;
+
+        $image = imagecreatetruecolor($imgSize, $imgSize);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        $black = imagecolorallocate($image, 0, 0, 0);
+        imagefill($image, 0, 0, $white);
+
+        for ($y = 0; $y < $matrixSize; $y++) {
+            for ($x = 0; $x < $matrixSize; $x++) {
+                if ($matrix->get($x, $y) === 1) {
+                    $px = ($x + $margin) * $scale;
+                    $py = ($y + $margin) * $scale;
+                    imagefilledrectangle($image, $px, $py, $px + $scale - 1, $py + $scale - 1, $black);
+                }
+            }
+        }
+
+        // Simpan ke file lokal di public/temp_qr agar dimuat seperti logo_b7.png
+        $tempDir = public_path('temp_qr');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($tempDir);
+
+        $qrPath = $tempDir . DIRECTORY_SEPARATOR . 'qr-' . $data->guid . '.png';
+        imagepng($image, $qrPath);
+        imagedestroy($image);
+
+        $quantity = $data->quantity;
+
+        $pdf = PDF::loadView('management-stock.reagen-label', compact('data', 'qrPath', 'quantity'));
+
+        return $pdf->stream('label-' . $data->batch . '.pdf');
     }
 
     public function generateQrCode($id)

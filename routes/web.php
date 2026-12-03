@@ -80,7 +80,9 @@ Route::put('/update/{guid}', [ManagementStockController::class, 'updateReagen'])
 Route::post('/reagen/{guid}', [ManagementStockController::class, 'getReagenData'])->middleware('admin');
 
 Route::post('/add-stock-reagen', [ManagementStockController::class, 'addStock'])->name('reagen.addstockreagen')->middleware('admin');
-Route::get('/generated-label/{id}', [ManagementStockController::class, 'generateLabel']);
+Route::get('/generated-label/{guid}', [ManagementStockController::class, 'generateLabel'])
+    ->name('management-stock.print-label')
+    ->middleware('admin');
 Route::get('/generate-qr-code/{id}', [ManagementStockController::class, 'generateQrCode']);
 Route::delete('/management-stock/delete-stock/{id}', [ManagementStockController::class, 'deleteStock'])->name('management-stock.delete-stock');
 Route::get('/reagen-in', [ManagementStockController::class, 'reagenIn'])->name('data.reagenin');
