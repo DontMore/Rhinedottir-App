@@ -5,115 +5,101 @@
     <title>Label Reagen - {{ $data->batch }}</title>
     <style>
         @page {
-            margin: 10mm;
+            margin: {{ $setting->margin_top }}mm {{ $setting->margin_right }}mm {{ $setting->margin_bottom }}mm {{ $setting->margin_left }}mm;
         }
-
+        
         body {
             margin: 0;
             padding: 0;
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 10px;
+            font-size: {{ $setting->font_size }}pt;
             color: #000;
         }
 
-        /* Container utama 1 Label */
-        .label-wrapper {
+        .label-box {
             width: 100%;
-            /* Atau atur ukuran spesifik jika pakai stiker label, misal: width: 100mm; */
-            border: 1.5px solid #000;
-            margin-bottom: 12px;
-            page-break-inside: avoid; /* Mencegah label terpotong antar halaman */
+            min-height: {{ $setting->paper_height - $setting->margin_top - $setting->margin_bottom }}mm;
+            padding: {{ $setting->margin_top }}mm;
             box-sizing: border-box;
+            @if($setting->show_border)
+            border: 1px solid #000;
+            @endif
+            margin-bottom: {{ $setting->gap_vertical }}mm;
+            page-break-inside: avoid;
+            display: flex;
+            align-items: stretch;
         }
 
-        .main-table {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-        }
-
-        /* Kolom Kiri: QR Code */
-        .qr-cell {
-            width: 28%;
-            border-right: 1px solid #000;
+        .qr-section {
+            width: {{ $setting->qr_size + 20 }}px;
+            min-width: {{ $setting->qr_size + 20 }}px;
             text-align: center;
-            vertical-align: middle;
-            padding: 4px; /* Dikurangi dari 8px agar ruang dalam lebih luas */
+            @if($setting->show_border)
+            border-right: 1px solid #000;
+            @endif
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .qr-cell svg,
-        .qr-cell img {
-            width: 112px !important; /* Diperbesar dari 75px agar memenuhi tinggi kotak */
-            height: 112px !important;
-            display: block;
-            margin: 0 auto;
+        .qr-section img {
+            width: {{ $setting->qr_size }}px;
+            height: {{ $setting->qr_size }}px;
         }
 
-        /* Kolom Kanan: Informasi */
-        .info-cell {
-            width: 72%;
-            vertical-align: top;
-            padding: 6px 10px;
+        .info-section {
+            flex: 1;
+            padding: 5px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
 
-        /* Tabel Header (Logo + Nama Lab) */
-        .header-table {
-            width: 100%;
-            border-collapse: collapse;
+        .header {
+            display: flex;
+            align-items: center;
             border-bottom: 1px solid #000;
-            margin-bottom: 6px;
-        }
-
-        .header-table td {
-            padding-bottom: 4px;
-            vertical-align: middle;
+            padding-bottom: 5px;
+            margin-bottom: 5px;
         }
 
         .logo {
-            height: 22px;
-            width: auto;
-            display: block;
+            width: 40px;
+            margin-right: 10px;
         }
 
         .lab-name {
             font-weight: bold;
-            font-size: 11px;
+            font-size: {{ $setting->font_size + 2 }}pt;
             text-transform: uppercase;
-            text-align: left;
-            padding-left: 8px;
         }
 
-        /* Tabel Detail Informasi */
-        .detail-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 10px;
-        }
-
-        .detail-table td {
-            padding: 2px 0;
-            vertical-align: top;
+        .detail-row {
+            margin: 3px 0;
+            display: flex;
+            align-items: baseline;
+            font-size: {{ $setting->font_size }}pt;
         }
 
         .detail-label {
-            width: 82px;
+            width: 90px;
             font-weight: bold;
+            flex-shrink: 0;
         }
 
-        .detail-colon {
-            width: 10px;
-            text-align: center;
+        .detail-separator {
+            margin: 0 4px;
         }
 
         .detail-value {
-            word-wrap: break-word;
+            flex: 1;
         }
 
-        /* Footer */
         .footer {
-            font-size: 7.5px;
+            font-size: {{ $setting->font_size - 2 }}pt;
             text-align: right;
-            margin-top: 6px;
+            margin-top: auto;
             border-top: 1px dotted #000;
             padding-top: 3px;
             color: #333;
@@ -122,60 +108,52 @@
 </head>
 <body>
 
-@for($i = 0; $i < $quantity; $i++)
-<div class="label-wrapper">
-    <table class="main-table">
-        <tr>
-            <!-- Kolom Kiri: QR Code -->
-            <!-- Kolom Kiri: QR Code -->
-            <td class="qr-cell">
-                <img src="{{ $qrPath }}" alt="QR Code">
-            </td>
+    @for($i = 0; $i < $quantity; $i++)
+    <div class="label-box">
+        @if($setting->show_qr)
+        <div class="qr-section">
+            <img src="{{ $qrCodeBase64 }}" alt="QR Code" />
+        </div>
+        @endif
 
-            <!-- Kolom Kanan: Informasi Reagen -->
-            <td class="info-cell">
-                <table class="header-table">
-                    <tr>
-                        <td style="width: 55px;">
-                            <img src="{{ public_path('images/logo_b7.png') }}" class="logo" alt="Logo">
-                        </td>
-                        <td class="lab-name">
-                            LABORATORIUM QC-ANDEV
-                        </td>
-                    </tr>
-                </table>
+        <div class="info-section">
+            @if($setting->show_logo)
+            <div class="header">
+                <img src="{{ public_path('images/logo_b7.png') }}" class="logo" alt="Logo">
+                <div class="lab-name">LABORATORIUM QC-ANDEV</div>
+            </div>
+            @endif
 
-                <table class="detail-table">
-                    <tr>
-                        <td class="detail-label">Nama Reagen</td>
-                        <td class="detail-colon">:</td>
-                        <td class="detail-value">{{ $data->reagen->nameReagen ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Batch No</td>
-                        <td class="detail-colon">:</td>
-                        <td class="detail-value">{{ $data->batch }}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Expired Date</td>
-                        <td class="detail-colon">:</td>
-                        <td class="detail-value">{{ \Carbon\Carbon::parse($data->expiredDate)->format('d F Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="detail-label">Tanggal Buka</td>
-                        <td class="detail-colon">:</td>
-                        <td class="detail-value">___________________________</td>
-                    </tr>
-                </table>
+            <div class="detail-row">
+                <span class="detail-label">Nama Reagen</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">{{ $data->reagen->nameReagen ?? '-' }}</span>
+            </div>
 
-                <div class="footer">
-                    Distribution List - Lampiran 1:WI-QO-QC-1018.02
-                </div>
-            </td>
-        </tr>
-    </table>
-</div>
-@endfor
+            <div class="detail-row">
+                <span class="detail-label">Batch No</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">{{ $data->batch }}</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Expired Date</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">{{ \Carbon\Carbon::parse($data->expiredDate)->format('d F Y') }}</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Tanggal Buka</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">___________________________</span>
+            </div>
+
+            <div class="footer">
+                Distribution List - Lampiran 1:WI-QO-QC-1018.02
+            </div>
+        </div>
+    </div>
+    @endfor
 
 </body>
 </html>

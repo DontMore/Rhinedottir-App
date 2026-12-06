@@ -19,6 +19,7 @@ use PDF;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+    use App\Models\LabelSetting;
 
 class ManagementStockController extends Controller
 {
@@ -599,73 +600,58 @@ class ManagementStockController extends Controller
     public function generateLabel($guid)
     {
         $user = auth()->user();
+        
+        // Ambil data batch berdasarkan GUID
+        $data = ReagenIn::where('guid', $guid)
+            ->where('organization_guid', $user->organization_guid)
+            ->first();
+        
+        if (!$data) abort(404, 'Data tidak ditemukan atau tidak memiliki akses.');
 
-        $data = ReagenIn::where('organization_guid', $user->organization_guid)
-            ->where('guid', $guid)
-            ->firstOrFail();
+        // ✅ Ambil label setting untuk organisasi ini
+        $setting = LabelSetting::getForOrganization($user->organization_guid);
 
-        // Encode URL ke matriks QR menggunakan BaconQrCode\Encoder\Encoder
-        $qrData = \BaconQrCode\Encoder\Encoder::encode(
-            url('/qrcode/' . $data->guid),
-            \BaconQrCode\Common\ErrorCorrectionLevel::M()
-        );
-        $matrix = $qrData->getMatrix();
-        $matrixSize = $matrix->getWidth();
+        // Generate QR Code dengan SVG (tanpa Imagick/GD)
+        $qrCode = QrCode::format('svg')->size($setting->qr_size)->generate(url('/qrcode/' . $data->guid));
+        $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode((string) $qrCode);
 
-        // Gambar QR Code ke PNG asli menggunakan PHP GD
-        $scale = 8;
-        $margin = 1;
-        $imgSize = ($matrixSize + $margin * 2) * $scale;
-
-        $image = imagecreatetruecolor($imgSize, $imgSize);
-        $white = imagecolorallocate($image, 255, 255, 255);
-        $black = imagecolorallocate($image, 0, 0, 0);
-        imagefill($image, 0, 0, $white);
-
-        for ($y = 0; $y < $matrixSize; $y++) {
-            for ($x = 0; $x < $matrixSize; $x++) {
-                if ($matrix->get($x, $y) === 1) {
-                    $px = ($x + $margin) * $scale;
-                    $py = ($y + $margin) * $scale;
-                    imagefilledrectangle($image, $px, $py, $px + $scale - 1, $py + $scale - 1, $black);
-                }
-            }
-        }
-
-        // Simpan ke file lokal di public/temp_qr agar dimuat seperti logo_b7.png
-        $tempDir = public_path('temp_qr');
-        \Illuminate\Support\Facades\File::ensureDirectoryExists($tempDir);
-
-        $qrPath = $tempDir . DIRECTORY_SEPARATOR . 'qr-' . $data->guid . '.png';
-        imagepng($image, $qrPath);
-        imagedestroy($image);
-
+        // Ambil quantity untuk loop di view PDF
         $quantity = $data->quantity;
 
-        $pdf = PDF::loadView('management-stock.reagen-label', compact('data', 'qrPath', 'quantity'));
-
+        // Load view PDF dengan setting
+        $pdf = PDF::loadView('management-stock.reagen-label', compact('data', 'qrCodeBase64', 'quantity', 'setting'));
+        
+        // ✅ Set ukuran kertas dari setting
+        $pdf->setPaper($setting->getPaperSize(), $setting->orientation);
+        
+        // ✅ Set margin dari setting
+        $pdf->setOption('margin-top', $setting->margin_top);
+        $pdf->setOption('margin-bottom', $setting->margin_bottom);
+        $pdf->setOption('margin-left', $setting->margin_left);
+        $pdf->setOption('margin-right', $setting->margin_right);
+        
         return $pdf->stream('label-' . $data->batch . '.pdf');
     }
 
-    public function generateQrCode($id)
+    public function generateQrCode($guid)
     {
         $user = auth()->user();
-        $data = ReagenIn::whereHas('user', function ($q) use ($user) {
-            $q->where('organization_guid', $user->organization_guid);
-        })->find($id);
+        $data = ReagenIn::where('guid', $guid)
+            ->where('organization_guid', $user->organization_guid)
+            ->first();
 
         if (!$data) abort(404, 'Data tidak ditemukan atau tidak memiliki akses.');
 
-        $qrCode = QrCode::format('png')->generate(url('/qrcode/' . $id));
-        return 'data:image/png;base64,' . base64_encode($qrCode);
+        $qrCode = QrCode::format('svg')->generate(url('/qrcode/' . $data->guid));
+        return 'data:image/svg+xml;base64,' . base64_encode((string) $qrCode);
     }
 
-    public function deleteStock($id)
+    public function deleteStock($guid)
     {
         $user = auth()->user();
-        $reagenIn = ReagenIn::whereHas('user', function ($q) use ($user) {
-            $q->where('organization_guid', $user->organization_guid);
-        })->find($id);
+        $reagenIn = ReagenIn::where('guid', $guid)
+            ->where('organization_guid', $user->organization_guid)
+            ->first();
 
         if ($reagenIn) {
             $stockReagen = StockReagen::where('noCatalog', $reagenIn->noCatalog)
@@ -796,17 +782,16 @@ class ManagementStockController extends Controller
         return view('dashboard.reagen-expired', compact('reagenExpired'));
     }
 
-    public function showCoa($id)
+    public function showCoa($guid)
     {
         $user = auth()->user();
         $reagenIn = ReagenIn::whereHas('reagen', function ($q) use ($user) {
             $q->where('organization_guid', $user->organization_guid);
-        })->where('Id', $id)->firstOrFail();
-
+        })->where('guid', $guid)->firstOrFail(); // ✅ Ganti 'Id' jadi 'guid'
+        
         if (empty($reagenIn->coa) || !Storage::disk('public')->exists($reagenIn->coa)) {
             abort(404, 'COA file not found.');
         }
-
         return Storage::disk('public')->response(
             $reagenIn->coa,
             basename($reagenIn->coa),

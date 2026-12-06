@@ -217,11 +217,9 @@
                                                 @if($needsReview && $doc->is_latest)
                                                     <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                                    </svg>
                                                 @else
                                                     <svg class="w-5 h-5 {{ $doc->is_latest ? 'text-emerald-600' : 'text-red-500' }}" fill="currentColor" viewBox="0 0 20 20">
                                                         <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/>
-                                                    </svg>
                                                 @endif
                                             </div>
                                             @if($needsReview && $doc->is_latest)
@@ -397,7 +395,7 @@
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
                             <div class="flex items-center justify-end gap-2">
                                 @if($item->coa)
-                                <button type="button" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-md transition-colors preview-coa-btn" data-url="{{ route('management-stock.coa', $item->Id) }}">
+                                <button type="button" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-md transition-colors preview-coa-btn" data-url="{{ route('management-stock.coa', $item->guid) }}">
                                     <svg class="-ml-0.5 mr-1.5 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
@@ -412,7 +410,7 @@
                                         </svg>
                                         Print Label ({{ number_format($item->quantity, 0, ',', '.') }})
                                     </a>
-                                <form action="{{ route('management-stock.delete-stock', $item->Id) }}" method="POST" class="inline">
+                                <form action="{{ route('management-stock.delete-stock', $item->guid) }}" method="POST" class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="button" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors confirm-delete">
@@ -617,11 +615,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.open-label-modal').forEach(btn => {
         btn.addEventListener('click', function() {
             document.getElementById('modalExpired').textContent = this.dataset.expired;
-            const id = this.dataset.id;
+            const guid = this.dataset.guid;
 
             qrContainer.innerHTML = '';
             qrCodeInstance = new QRCode(qrContainer, {
-                text: `https://reagen.onexternal.com/qrcode/${id}`,
+                text: `https://reagen.onexternal.com/qrcode/${guid}`,
                 width: 128,
                 height: 128,
                 colorDark: "#000000",

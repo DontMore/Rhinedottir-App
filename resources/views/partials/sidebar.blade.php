@@ -238,6 +238,11 @@
                             <span class="sidebar-text whitespace-nowrap">API Configuration</span>
                         </a>
                     </li>
+                    <li>
+                        <a href="{{ route('settings.label') }}" class="flex items-center w-full p-2 text-gray-300 transition duration-75 rounded-lg pl-11 group hover:bg-gray-700 hover:text-white {{ request()->routeIs('settings.label') ? 'text-white bg-gray-700' : '' }}">
+                            <span class="sidebar-text whitespace-nowrap">Label Settings</span>
+                        </a>
+                    </li>
                     @endcan
                 </ul>
             </li>

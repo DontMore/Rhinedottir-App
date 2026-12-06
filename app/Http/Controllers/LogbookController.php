@@ -198,12 +198,13 @@ class LogbookController extends Controller
         return redirect()->back()->with('success', 'Logbook history deleted and stock returned.');
     }
 
-    public function takeQRCode($id)
+    public function takeQRCode($guid)
     {
         $user = auth()->user();
 
         $reagenIn = ReagenIn::where('organization_guid', $user->organization_guid)
-            ->findOrFail($id);
+            ->where('guid', $guid)
+            ->firstOrFail();
 
         return view('logbook.logbook-qrcode', compact('reagenIn'));
     }
