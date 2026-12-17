@@ -1,56 +1,159 @@
-<!doctype html>
-<html lang="en">
-  <head>
+<!DOCTYPE html>
+<html>
+<head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bootstrap demo</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.1.3/dist/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
-  </head>
-  <body>
-    
-  <style>
-.grid-container {
-  display: grid;
-  grid-template-columns: auto auto auto;
-  background-color: #2196F3;
-  padding: 10px;
-}
-.grid-item {
-  background-color: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(0, 0, 0, 0.8);
-  padding: 20px;
-  font-size: 30px;
-  text-align: center;
-}
-</style>
+    <title>Label Reagen - {{ $data->batch }}</title>
+    <style>
+        @page {
+            margin: {{ $setting->margin_top }}mm {{ $setting->margin_right }}mm {{ $setting->margin_bottom }}mm {{ $setting->margin_left }}mm;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: {{ $setting->font_size }}pt;
+            color: #000;
+        }
 
-<div class="grid-container">
-  <div class="grid-item">1</div>
-  <div class="grid-item">2</div>
-  <div class="grid-item">3</div>  
-  <div class="grid-item">4</div>
-  <div class="grid-item">5</div>
-  <div class="grid-item">6</div>  
-  <div class="grid-item">7</div>
-  <div class="grid-item">8</div>
-  <div class="grid-item">9</div>  
-</div>
+        .label-box {
+            width: 100%;
+            min-height: {{ $setting->paper_height - $setting->margin_top - $setting->margin_bottom }}mm;
+            padding: {{ $setting->margin_top }}mm;
+            box-sizing: border-box;
+            @if($setting->show_border)
+            border: 1px solid #000;
+            @endif
+            margin-bottom: {{ $setting->gap_vertical }}mm;
+            page-break-inside: avoid;
+            display: flex;
+            align-items: stretch;
+        }
 
+        .qr-section {
+            width: {{ $setting->qr_size + 20 }}px;
+            min-width: {{ $setting->qr_size + 20 }}px;
+            text-align: center;
+            @if($setting->show_border)
+            border-right: 1px solid #000;
+            @endif
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
+        .qr-section img {
+            width: {{ $setting->qr_size }}px;
+            height: {{ $setting->qr_size }}px;
+        }
 
+        .info-section {
+            flex: 1;
+            padding: 5px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
 
-            <!-- <div class="row">
-                <div class="col">
-                    asdadasd
-                    <img src="data:image/png;base64,{{ base64_encode($qrCode) }}" alt="QR Code">
-                </div>
-                <div class="col">
-                    <p><strong>Nama Reagen:</strong> {{ $data->nameReagen }}</p>
-                    <p><strong>Batch:</strong> <span>{{ $data->batch }}</span></p>
-                    <p><strong>Expired Date:</strong> <span>{{ $data->expiredDate }}</span></p>
-                </div>
-            </div> -->
+        .header {
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #000;
+            padding-bottom: 5px;
+            margin-bottom: 5px;
+        }
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
-  </body>
+        .logo {
+            width: 40px;
+            margin-right: 10px;
+        }
+
+        .lab-name {
+            font-weight: bold;
+            font-size: {{ $setting->font_size + 2 }}pt;
+            text-transform: uppercase;
+        }
+
+        .detail-row {
+            margin: 3px 0;
+            display: flex;
+            align-items: baseline;
+            font-size: {{ $setting->font_size }}pt;
+        }
+
+        .detail-label {
+            width: 90px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .detail-separator {
+            margin: 0 4px;
+        }
+
+        .detail-value {
+            flex: 1;
+        }
+
+        .footer {
+            font-size: {{ $setting->font_size - 2 }}pt;
+            text-align: right;
+            margin-top: auto;
+            border-top: 1px dotted #000;
+            padding-top: 3px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    @for($i = 0; $i < $quantity; $i++)
+    <div class="label-box">
+        @if($setting->show_qr)
+        <div class="qr-section">
+            <img src="{{ $qrCodeBase64 }}" alt="QR Code" />
+        </div>
+        @endif
+
+        <div class="info-section">
+            @if($setting->show_logo)
+            <div class="header">
+                <img src="{{ public_path('images/logo_b7.png') }}" class="logo" alt="Logo">
+                <div class="lab-name">LABORATORIUM QC-ANDEV</div>
+            </div>
+            @endif
+
+            <div class="detail-row">
+                <span class="detail-label">Nama Reagen</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">{{ $data->reagen->nameReagen ?? '-' }}</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Batch No</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">{{ $data->batch }}</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Expired Date</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">{{ \Carbon\Carbon::parse($data->expiredDate)->format('d F Y') }}</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Tanggal Buka</span>
+                <span class="detail-separator">:</span>
+                <span class="detail-value">___________________________</span>
+            </div>
+
+            <div class="footer">
+                Distribution List - Lampiran 1:WI-QO-QC-1018.02
+            </div>
+        </div>
+    </div>
+    @endfor
+
+</body>
 </html>

@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use App\Models\LabelSetting;
+use App\Models\ReagenIn;
+use PDF;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class SettingsController extends Controller
 {
@@ -243,5 +247,99 @@ class SettingsController extends Controller
         }
 
         return response()->json($status);
+    }
+
+    /**
+     * Tampilkan halaman pengaturan label
+     */
+    public function labelSettings()
+    {
+        $user = auth()->user();
+        $setting = LabelSetting::getForOrganization($user->organization_guid);
+        $presets = LabelSetting::getPaperPresets();
+        
+        return view('settings.label-settings', compact('setting', 'presets'));
+    }
+
+    /**
+     * Simpan pengaturan label
+     */
+    public function updateLabelSettings(Request $request)
+    {
+        $user = auth()->user();
+        
+        $validated = $request->validate([
+            'paper_width' => 'required|numeric|min:10|max:500',
+            'paper_height' => 'required|numeric|min:10|max:500',
+            'orientation' => 'required|in:landscape,portrait',
+            'margin_top' => 'required|numeric|min:0|max:50',
+            'margin_bottom' => 'required|numeric|min:0|max:50',
+            'margin_left' => 'required|numeric|min:0|max:50',
+            'margin_right' => 'required|numeric|min:0|max:50',
+            'labels_per_row' => 'required|integer|min:1|max:10',
+            'labels_per_column' => 'required|integer|min:1|max:10',
+            'gap_horizontal' => 'required|numeric|min:0|max:20',
+            'gap_vertical' => 'required|numeric|min:0|max:20',
+            'show_border' => 'nullable|boolean',
+            'show_qr' => 'nullable|boolean',
+            'show_logo' => 'nullable|boolean',
+            'qr_size' => 'required|integer|min:50|max:300',
+            'font_size' => 'required|integer|min:6|max:24',
+            'preset' => 'nullable|string',
+        ]);
+        
+        // Jika user pilih preset, update width/height
+        if ($request->filled('preset') && $request->preset !== 'Custom') {
+            $presets = LabelSetting::getPaperPresets();
+            if (isset($presets[$request->preset])) {
+                $validated['paper_width'] = $presets[$request->preset]['width'];
+                $validated['paper_height'] = $presets[$request->preset]['height'];
+            }
+        }
+        
+        // Handle boolean fields
+        $validated['show_border'] = $request->has('show_border');
+        $validated['show_qr'] = $request->has('show_qr');
+        $validated['show_logo'] = $request->has('show_logo');
+        
+        // Update atau create setting untuk organisasi ini
+        LabelSetting::updateOrCreate(
+            ['organization_guid' => $user->organization_guid],
+            $validated
+        );
+        
+        Alert::success('Success', 'Label settings updated successfully!');
+        return redirect()->back();
+    }
+
+    /**
+     * Preview label dengan setting saat ini
+     */
+    public function previewLabel(Request $request)
+    {
+        $user = auth()->user();
+        $setting = LabelSetting::getForOrganization($user->organization_guid);
+        
+        // Ambil sample data untuk preview
+        $sampleData = ReagenIn::where('organization_guid', $user->organization_guid)
+            ->with('reagen')
+            ->first();
+        
+        if (!$sampleData) {
+            Alert::warning('Warning', 'No reagen data available for preview.');
+            return redirect()->back();
+        }
+        
+        // Generate QR Code menggunakan SVG agar tidak memerlukan Imagick
+        $qrCode = QrCode::format('svg')->size($setting->qr_size)->generate(url('/qrcode/' . $sampleData->guid));
+        $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode((string) $qrCode);
+        
+        // Load view dengan setting
+        $pdf = PDF::loadView('management-stock.reagen-label-preview', compact('sampleData', 'qrCodeBase64', 'setting'));
+        
+        // Set paper size
+        $pdf->setPaper($setting->getPaperSize(), $setting->orientation);
+        
+        return $pdf->stream('label-preview.pdf');
     }
 }

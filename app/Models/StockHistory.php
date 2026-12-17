@@ -5,14 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-
-// ✅ 1. Import Interface & Trait Audit
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 use OwenIt\Auditing\Auditable;
 
 class StockHistory extends Model implements AuditableContract
 {
-    // ✅ 2. Tambahkan Trait Auditing
     use HasFactory, Auditable;
 
     protected $table = 'stock_histories';
@@ -34,17 +31,23 @@ class StockHistory extends Model implements AuditableContract
         'stock_opname',
         'catatan',
         'user_id',
+        'organization_guid', // ✅ TAMBAHKAN INI
     ];
 
-    // ✅ 3. Exclude field auto-generated/immutable agar tidak membanjiri audit trail
     protected $auditExclude = ['guid'];
 
     protected static function boot()
     {
         parent::boot();
+
         static::creating(function ($model) {
             if (empty($model->guid)) {
                 $model->guid = (string) Str::uuid();
+            }
+
+            // ✅ AUTO-FILL organization_guid dari user yang login
+            if (empty($model->organization_guid) && auth()->check()) {
+                $model->organization_guid = auth()->user()->organization_guid;
             }
         });
     }

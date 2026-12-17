@@ -9,6 +9,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\MailController;
+use App\Http\Controllers\MsdsController;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SendEmail;
 use App\Http\Controllers\SettingsController;
@@ -61,38 +62,84 @@ Route::get('/logbook-chart', function () {
     return view('logbook_chart');
 });
 
-// route management stock
-Route::get('/management-stock', [ManagementStockController::class, 'index'])->name('management-stock.index')->middleware('admin');
-Route::get('/add-reagen', [ManagementStockController::class, 'addReagen'])->middleware('admin');
-Route::post('/add-reagen', [ManagementStockController::class, 'addReagenStore'])
-    ->name('management-stock.add-reagen.store') // ✅ Tambahkan nama route
-    ->middleware('admin');
-Route::get('/add-stock-reagen/{guid}', [ManagementStockController::class, 'addStockReagen'])->name('reagen.addstock')->middleware('admin');
-
-Route::get('/view/{guid}', [ManagementStockController::class, 'viewReagen'])->name('data.view')->middleware('admin');
-Route::get('/msds/{guid}', [ManagementStockController::class, 'showMsds'])->name('management-stock.msds')->middleware('admin');
-Route::get('/coa/{id}', [ManagementStockController::class, 'showCoa'])->name('management-stock.coa')->middleware('admin');
-Route::get('/edit/{guid}', [ManagementStockController::class, 'editReagen'])->name('data.edit')->middleware('admin');
-Route::post('/delete/{guid}', [ManagementStockController::class, 'deleteReagen'])->name('data.delete')->middleware('admin');
-Route::post('/update/{guid}', [ManagementStockController::class, 'updateReagen'])->name('data.update')->middleware('admin');
-Route::put('/update/{guid}', [ManagementStockController::class, 'updateReagen'])->name('data.update')->middleware('admin');
-Route::post('/reagen/{guid}', [ManagementStockController::class, 'getReagenData'])->middleware('admin');
-
-Route::post('/add-stock-reagen', [ManagementStockController::class, 'addStock'])->name('reagen.addstockreagen')->middleware('admin');
-Route::get('/generated-label/{id}', [ManagementStockController::class, 'generateLabel']);
-Route::get('/generate-qr-code/{id}', [ManagementStockController::class, 'generateQrCode']);
-Route::delete('/management-stock/delete-stock/{id}', [ManagementStockController::class, 'deleteStock'])->name('management-stock.delete-stock');
-Route::get('/reagen-in', [ManagementStockController::class, 'reagenIn'])->name('data.reagenin');
-Route::get('/reagen-out', [ManagementStockController::class, 'reagenOut'])->name('data.reagenout');
-Route::get('/reagen-expired', [ManagementStockController::class, 'reagenExpired'])->name('reagen.expired')->middleware('admin');
+// ==========================================
+// MANAGEMENT STOCK ROUTES
+// ==========================================
+Route::get('/management-stock', [ManagementStockController::class, 'index'])
+    ->name('management-stock.index')->middleware('admin');
 
 Route::post('/group', [ManagementStockController::class, 'storeGroup'])->name('group.store');
 Route::post('/category', [ManagementStockController::class, 'storeCategory'])->name('category.store');
 
+Route::get('/add-reagen', [ManagementStockController::class, 'addReagen'])
+    ->middleware('admin');
+
+Route::post('/add-reagen', [ManagementStockController::class, 'addReagenStore'])
+    ->name('management-stock.add-reagen.store')->middleware('admin');
+
+Route::get('/add-stock-reagen/{guid}', [ManagementStockController::class, 'addStockReagen'])
+    ->name('reagen.addstock')->middleware('admin');
+
+Route::get('/view/{guid}', [ManagementStockController::class, 'viewReagen'])
+    ->name('data.view')->middleware('admin');
+
+Route::get('/msds/{guid}', [ManagementStockController::class, 'showMsds'])
+    ->name('management-stock.msds')->middleware('admin');
+
+// ✅ DIPERBAIKI: {id} → {guid}
+Route::get('/coa/{guid}', [ManagementStockController::class, 'showCoa'])
+    ->name('management-stock.coa')->middleware('admin');
+
+Route::get('/edit/{guid}', [ManagementStockController::class, 'editReagen'])
+    ->name('data.edit')->middleware('admin');
+
+Route::post('/delete/{guid}', [ManagementStockController::class, 'deleteReagen'])
+    ->name('data.delete')->middleware('admin');
+
+Route::post('/update/{guid}', [ManagementStockController::class, 'updateReagen'])
+    ->name('data.update')->middleware('admin');
+
+Route::put('/update/{guid}', [ManagementStockController::class, 'updateReagen'])
+    ->name('data.update')->middleware('admin');
+
+Route::post('/reagen/{guid}', [ManagementStockController::class, 'getReagenData'])
+    ->middleware('admin');
+
+Route::post('/add-stock-reagen', [ManagementStockController::class, 'addStock'])
+    ->name('reagen.addstockreagen')->middleware('admin');
+
+// ✅ DIPERBAIKI: Hapus duplikat, hanya gunakan {guid}
+Route::get('/generated-label/{guid}', [ManagementStockController::class, 'generateLabel'])
+    ->name('management-stock.print-label')->middleware('admin');
+
+// ✅ DIPERBAIKI: {id} → {guid}
+Route::delete('/management-stock/delete-stock/{guid}', [ManagementStockController::class, 'deleteStock'])
+    ->name('management-stock.delete-stock')->middleware('admin');
+
+Route::get('/reagen-in', [ManagementStockController::class, 'reagenIn'])
+    ->name('data.reagenin');
+
+Route::get('/reagen-out', [ManagementStockController::class, 'reagenOut'])
+    ->name('data.reagenout');
+
+Route::get('/reagen-expired', [ManagementStockController::class, 'reagenExpired'])
+    ->name('reagen.expired')->middleware('admin');
+
+// ✅ Multiple MSDS Reagen routes
+Route::get('/reagen-msds/{guid}/view', [ManagementStockController::class, 'viewReagenMsdsDocument'])
+    ->name('reagen.msds.document.view')->middleware('admin');
+
+Route::delete('/reagen-msds/{guid}', [ManagementStockController::class, 'deleteReagenMsdsDocument'])
+    ->name('reagen.msds.document.delete')->middleware('admin');
+
+// ✅ Toggle Active/Inactive Reagen
+Route::patch('/reagen/{guid}/toggle-status', [ManagementStockController::class, 'toggleReagenStatus'])
+    ->name('reagen.toggle-status')->middleware('admin');
+
 // route logbook
 Route::get('/logbook', [LogbookController::class, 'index'])->name('logbook.index'); // Route untuk menampilkan data logbook
 Route::get('/take/{guid}', [LogbookController::class, 'takeReagen'])->name('data.take')->middleware('auth');
-Route::get('/qrcode/{id}', [LogbookController::class, 'takeQRCode'])->name('qrcode')->middleware('auth')->middleware('auth');
+Route::get('/qrcode/{guid}', [LogbookController::class, 'takeQRCode'])->name('qrcode')->middleware('auth')->middleware('auth');
 Route::post('/take-process', [LogbookController::class, 'store'])->middleware('auth')->name('take.process')->middleware('auth');
 Route::get('/logbook-history/{guid}', [LogbookController::class, 'logbookHistory'])->name('data.history');
 Route::delete('/logbook-history/delete/{guid}', [LogbookController::class, 'deleteLogbookHistory'])
@@ -144,21 +191,49 @@ Route::get('/expired-reagen', [ReportController::class, 'expiredReagen'])->name(
 Route::get('/expired-reagen-pdf', [ReportController::class, 'exportExpiredPDF'])->name('report.expired-pdf');
 Route::get('/expired-reagen-excel', [ReportController::class, 'exportExpiredExcel'])->name('report.expired-excel');
 Route::get('/reagen-list-pdf', [ReportController::class, 'generateReagenListPDF'])->name('report.reagen-pdf');
+Route::middleware(['auth'])->group(function () {
+    // Halaman Reagen List
+    Route::get('/report/reagen-list', [ReportController::class, 'reagenList'])
+        ->name('report.reagen-list');
+
+    // Export Excel
+    Route::get('/report/reagen-list/export-excel', [ReportController::class, 'exportReagenListExcel'])
+        ->name('report.reagen-list.export');
+});
+Route::middleware(['auth'])->prefix('report')->name('report.')->group(function () {
+    // Halaman Historical Report
+    Route::get('/historical', [ReportController::class, 'historicalReport'])
+        ->name('historical');
+
+    // Generate PDF
+    Route::get('/historical/pdf', [ReportController::class, 'generateHistoricalPDF'])
+        ->name('historical-pdf');
+
+    // Export Excel  ← ✅ ini yang menyebabkan error
+    Route::get('/historical/excel', [ReportController::class, 'exportHistoricalExcel'])
+        ->name('historical-excel');
+});
 
 
-// route stock opname
-Route::get('/stock-opname', [StockOpnameController::class, 'index'])->middleware('admin')->name('stock.index');
-Route::post('/update-quantities', [StockOpnameController::class, 'updateQuantities'])->name('update.quantities')->middleware('admin');
-Route::get('/generate-pdf-stock', [StockOpnameController::class, 'generateStock'])->name('stock.print')->middleware('admin');
-Route::get('/get-reagen/{id}', [StockOpnameController::class, 'getReagen']);
-Route::post('/stock/update', [StockOpnameController::class, 'update'])->name('stock.update');
-Route::get('/generate-data', [StockOpnameController::class, 'generate'])->name('generateData');
-Route::get('/so-detail', [StockOpnameController::class, 'soDetail'])->name('soDetail');
-Route::post('/generated-so', [StockOpnameController::class, 'generatedSO'])->name('generatedSO');
-Route::get('/stock-opname/stock-adjustment', [StockOpnameController::class, 'stockAdjustment'])->middleware('admin')->name('stock.stock-adjustment');
-Route::post('/stock-opname/stock-adjustment/preview', [StockOpnameController::class, 'previewStockAdjustment'])->middleware('admin')->name('stock.stock-adjustment.preview');
-Route::post('/stock-opname/stock-adjustment/process', [StockOpnameController::class, 'processStockAdjustment'])->middleware('admin')->name('stock.stock-adjustment.process');
-Route::get('/api/stock-history-summary', [StockOpnameController::class, 'getStockHistorySummary'])->middleware('admin')->name('stock.history-summary');
+// ==========================================
+// STOCK OPNAME ROUTES (Clean & Consolidated)
+// ==========================================
+Route::middleware(['auth'])->prefix('stock-opname')->name('stock.')->group(function () {
+    // Main Pages
+    Route::get('/', [StockOpnameController::class, 'index'])->name('index');
+    Route::get('/detail', [StockOpnameController::class, 'soDetail'])->name('detail');
+    
+    // Actions
+    Route::post('/generate', [StockOpnameController::class, 'generatedSO'])->name('generatedSO');
+    Route::post('/update', [StockOpnameController::class, 'update'])->name('update');
+    Route::post('/finalize', [StockOpnameController::class, 'finalizeStockOpname'])->name('finalize');
+    
+    // Stock Adjustment
+    Route::get('/stock-adjustment', [StockOpnameController::class, 'stockAdjustment'])->name('stock-adjustment');
+    Route::post('/stock-adjustment/preview', [StockOpnameController::class, 'previewStockAdjustment'])->name('stock-adjustment.preview');
+    Route::post('/stock-adjustment/process', [StockOpnameController::class, 'processStockAdjustment'])->name('stock-adjustment.process');
+    Route::get('/api/stock-history-summary', [StockOpnameController::class, 'getStockHistorySummary'])->name('history-summary');
+});
 
 //route email
 Route::get('kirim-email', 'App\Http\Controllers\MailController@index');
@@ -192,6 +267,11 @@ Route::middleware(['auth'])->prefix('settings')->name('settings.')->group(functi
         Route::post('/scheduler/start', [SettingsController::class, 'startScheduler'])->name('scheduler.start');
         Route::post('/scheduler/stop',  [SettingsController::class, 'stopScheduler'])->name('scheduler.stop');
         Route::get('/scheduler/status', [SettingsController::class, 'getSchedulerStatus'])->name('scheduler.status');
+
+        // Di dalam Route::middleware(['admin'])->group(function () { ... })
+        Route::get('/label', [SettingsController::class, 'labelSettings'])->name('label');
+        Route::post('/label', [SettingsController::class, 'updateLabelSettings'])->name('label.update');
+        Route::get('/label/preview', [SettingsController::class, 'previewLabel'])->name('label.preview');
     });
 });
 
@@ -243,3 +323,21 @@ use App\Http\Controllers\SsoController;
 // Taruh DI LUAR middleware auth (agar bisa diakses saat belum login)
 Route::get('/sso/login', [SsoController::class, 'login'])->name('sso.login');
 Route::get('/sso/callback', [SsoController::class, 'callback'])->name('sso.callback');
+
+Route::prefix('msds')->name('msds.')->middleware(['auth'])->group(function () {
+    Route::get('/', [MsdsController::class, 'index'])->name('index');
+    
+    // ✅ BARU: Route untuk melihat semua materi training milik 1 reagen
+    Route::get('/manage/{reagen}', [MsdsController::class, 'manage'])->name('manage');
+    
+    Route::get('/upload/{reagen}', [MsdsController::class, 'create'])->name('create');
+    Route::post('/store', [MsdsController::class, 'store'])->name('store');
+    Route::get('/view/{document}', [MsdsController::class, 'show'])->name('show'); // Ubah parameter ke document ID
+    Route::delete('/document/{document}', [MsdsController::class, 'destroy'])->name('destroy'); // Hapus per file
+});
+
+use App\Http\Controllers\SsoQcController;
+
+// Route untuk menerima callback SSO dari QC
+Route::get('/sso/qc/callback', [SsoQcController::class, 'callback'])
+    ->name('sso.qc.callback');

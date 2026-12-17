@@ -41,13 +41,14 @@ class AuthenticationController extends Controller
     {
         try {
             $validatedData = $request->validate([
-                'name'     => 'required|string|max:255',
-                'username' => 'required|string|max:255|unique:users',
-                'email'    => 'required|email|max:255|unique:users',
-                'password' => 'required|min:6',
+                'name'       => 'required|string|max:255',
+                'username'   => 'required|string|max:255|unique:users',
+                'email'      => 'required|email|max:255|unique:users',
+                'password'   => 'required|min:6',
                 'repassword' => 'required|same:password',
-                'role'     => 'required|in:Admin,Analis,superadmin'
+                'role'       => 'required|in:Admin,Analis,PIC,superadmin',
             ]);
+
             unset($validatedData['repassword']);
 
             // ✅ Otomatis isi organization_guid sesuai dengan pembuat akun
@@ -86,16 +87,22 @@ class AuthenticationController extends Controller
                 return back()->with('loginError', 'Akun Anda tidak aktif. Hubungi administrator.');
             }
 
+            // ✅ REGENERATE SESSION SETELAH LOGIN (WAJIB!)
             $request->session()->regenerate();
+            // ✅ REGENERATE CSRF TOKEN BARU
+            $request->session()->regenerateToken();
+
             $role = strtolower(Auth::user()->role);
 
             switch ($role) {
                 case 'admin':
-                    return redirect()->route('dashboard.index');
+                    return redirect()->intended(route('dashboard.index'));
                 case 'analis':
-                    return redirect()->route('logbook.index');
+                    return redirect()->intended(route('logbook.index'));
+                case 'pic':
+                    return redirect()->intended(route('dashboard.index'));
                 case 'superadmin':
-                    return redirect()->route('superadmin.index');
+                    return redirect()->intended(route('superadmin.index'));
                 default:
                     Auth::logout();
                     $request->session()->invalidate();
@@ -104,7 +111,13 @@ class AuthenticationController extends Controller
             }
         }
 
-        return back()->with('loginError', 'Login failed!');
+        // ✅ TAMBAHKAN INI: Flash message yang lebih informatif
+        return back()
+            ->withInput($request->only('username'))
+            ->withErrors([
+                'username' => 'Username atau password salah.',
+            ])
+            ->with('loginError', 'Username atau password salah.');
     }
 
     /**
@@ -120,10 +133,19 @@ class AuthenticationController extends Controller
 
     /**
      * Menampilkan daftar semua pengguna dengan search & filter.
+     * ✅ DIPERBAIKI: Filter berdasarkan organization_guid user yang login
      */
     public function userList(Request $request)
     {
+        $currentUser = auth()->user();
+        
         $query = User::query();
+
+        // ✅ FILTER BERDASARKAN ORGANIZATION_GUID
+        // Superadmin bisa melihat semua user, user lain hanya melihat user dalam organisasinya
+        if ($currentUser->role !== 'superadmin' && !empty($currentUser->organization_guid)) {
+            $query->where('organization_guid', $currentUser->organization_guid);
+        }
 
         // 🔍 Search by username, name, or email
         if ($request->filled('search')) {
@@ -165,6 +187,14 @@ class AuthenticationController extends Controller
         if (!$user) {
             return redirect()->route('user.index')->with('error', 'User not found.');
         }
+
+        // ✅ SECURITY: Cek apakah user yang di-edit berada dalam organisasi yang sama
+        $currentUser = auth()->user();
+        if ($currentUser->role !== 'superadmin' && 
+            $currentUser->organization_guid !== $user->organization_guid) {
+            return redirect()->route('user.index')->with('error', 'Access denied.');
+        }
+
         return view('auth.edit-user', compact('user'));
     }
 
@@ -173,23 +203,32 @@ class AuthenticationController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $validatedData = $request->validate([
-            'name'     => 'required|string|max:255',
-            'username' => 'required|string|max:255|unique:users,username,' . $id . ',guid',
-            'email'    => 'required|string|email|max:255|unique:users,email,' . $id . ',guid',
-            'password' => 'nullable|string|min:6|confirmed',
-            'role'     => 'sometimes|required|in:Admin,Analis,superadmin',
-            'is_active' => 'nullable|boolean',
-        ]);
-
         $user = User::find($id);
+
         if (!$user) {
             return redirect()->route('user.index')->with('error', 'User not found.');
         }
 
-        $user->name  = $request->input('name');
+        // ✅ SECURITY: Cek apakah user yang di-edit berada dalam organisasi yang sama
+        $currentUser = auth()->user();
+        if ($currentUser->role !== 'superadmin' && 
+            $currentUser->organization_guid !== $user->organization_guid) {
+            return redirect()->route('user.index')->with('error', 'Access denied.');
+        }
+
+        $validatedData = $request->validate([
+            'name'      => 'required|string|max:255',
+            'username'  => 'required|string|max:255|unique:users,username,' . $id . ',guid',
+            'email'     => 'required|string|email|max:255|unique:users,email,' . $id . ',guid',
+            'password'  => 'nullable|string|min:6|confirmed',
+            'role'      => 'sometimes|required|in:Admin,Analis,PIC,superadmin',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $user->name     = $request->input('name');
         $user->username = $request->input('username');
-        $user->email = $request->input('email');
+        $user->email    = $request->input('email');
+
         if ($request->has('role')) {
             $user->role = $request->input('role');
         }
@@ -215,8 +254,16 @@ class AuthenticationController extends Controller
     public function deleteUser($userId)
     {
         $user = User::find($userId);
+
         if (!$user) {
             return redirect()->back()->with('error', 'User not found or deletion failed.');
+        }
+
+        // ✅ SECURITY: Cek apakah user yang dihapus berada dalam organisasi yang sama
+        $currentUser = auth()->user();
+        if ($currentUser->role !== 'superadmin' && 
+            $currentUser->organization_guid !== $user->organization_guid) {
+            return redirect()->back()->with('error', 'Access denied.');
         }
 
         $user->delete();
@@ -231,14 +278,22 @@ class AuthenticationController extends Controller
     public function toggleStatus($id)
     {
         $user = User::find($id);
+
         if (!$user) {
             return redirect()->back()->with('error', 'User not found.');
+        }
+
+        // ✅ SECURITY: Cek apakah user yang di-toggle berada dalam organisasi yang sama
+        $currentUser = auth()->user();
+        if ($currentUser->role !== 'superadmin' && 
+            $currentUser->organization_guid !== $user->organization_guid) {
+            return redirect()->back()->with('error', 'Access denied.');
         }
 
         // Toggle status aktif/non-aktif
         $user->is_active = !$user->is_active;
 
-        // ✅ LOGIKA BARU: Jika user DI-AKTIFKAN dan belum punya organization_guid,
+        // ✅ LOGIKA: Jika user DI-AKTIFKAN dan belum punya organization_guid,
         // otomatis isi dengan organization_guid milik user yang sedang login (admin/pengelola).
         if ($user->is_active && empty($user->organization_guid)) {
             if (auth()->check() && !empty(auth()->user()->organization_guid)) {
