@@ -32,8 +32,10 @@ return [
     ],
 
     'qc' => [
-        'url' => env('QC_APP_URL'),
-        'secret' => env('SSO_SHARED_SECRET'),
+        'url' => env('QC_SSO_SERVER_URL', env('QC_APP_URL')),
+        'client_slug' => env('QC_SSO_CLIENT_SLUG', 'reagen'),
+        'secret' => env('QC_SSO_CLIENT_SECRET', env('SSO_SHARED_SECRET')),
+        'redirect_uri' => env('QC_SSO_REDIRECT_URI'),
     ],
 
 ];

@@ -292,7 +292,7 @@
                 </form>
 
                 <div class="mt-3 text-center">
-                    <a href="{{ route('sso.login') }}" class="btn btn-primary btn-block">
+                    <a href="{{ route('sso.qc.login') }}" class="btn btn-primary btn-block">
                         🔐 Login dengan SSO
                     </a>
                 </div>

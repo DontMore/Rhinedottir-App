@@ -339,5 +339,7 @@ Route::prefix('msds')->name('msds.')->middleware(['auth'])->group(function () {
 use App\Http\Controllers\SsoQcController;
 
 // Route untuk menerima callback SSO dari QC
+Route::get('/sso/qc/login', [SsoQcController::class, 'login'])
+    ->name('sso.qc.login');
 Route::get('/sso/qc/callback', [SsoQcController::class, 'callback'])
     ->name('sso.qc.callback');
