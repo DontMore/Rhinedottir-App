@@ -65,6 +65,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'admin' => \App\Http\Middleware\Administrator::class,
+        'staff' => \App\Http\Middleware\StaffAccess::class,
         'gas.token' => \App\Http\Middleware\VerifyGasToken::class,
     ];
 }

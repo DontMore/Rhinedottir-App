@@ -34,21 +34,21 @@ Route::post('/login', [AuthenticationController::class, 'authenticate']);
 Route::post('/logout', [AuthenticationController::class, 'logout'])->name('logout')->middleware('auth');
 Route::delete('/user/{id}', [AuthenticationController::class, 'deleteUser'])->name('user.delete')->middleware('admin');
 // Toggle status user
-Route::patch('/user/{id}/toggle-status', [AuthenticationController::class, 'toggleStatus'])->name('user.toggle-status');
+Route::patch('/user/{id}/toggle-status', [AuthenticationController::class, 'toggleStatus'])->name('user.toggle-status')->middleware('admin');
 
 // route user
 Route::get('/user-list', [AuthenticationController::class, 'userList'])->middleware('admin')->name('user.index');
 Route::get('/register', [AuthenticationController::class, 'register'])->middleware('admin')->name('user.register');
 Route::get('/register-guest', [AuthenticationController::class, 'registerGuest'])->name('register.guest');
 Route::post('/register', [AuthenticationController::class, 'store'])->name('user.store');
-Route::get('/users/edit/{id}', [AuthenticationController::class, 'editUser'])->name('user.edit')->middleware('auth');
+Route::get('/users/edit/{id}', [AuthenticationController::class, 'editUser'])->name('user.edit')->middleware('admin');
 // Route::put('/users/update/{id}', [AuthenticationController::class, 'updateUser'])->name('user.update')->middleware('auth');
-Route::put('/user/{id}', [AuthenticationController::class, 'update'])->name('user.update');
+Route::put('/user/{id}', [AuthenticationController::class, 'update'])->name('user.update')->middleware('admin');
 Route::post('forgot-password', [MailController::class, 'sendResetLink'])->name('forgot.password');
 
 
 // route dashboard
-Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('admin')->name('dashboard.index');
+Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('staff')->name('dashboard.index');
 Route::get('/chart-data', [DashboardController::class, 'getChartData']);
 Route::get('/reagent-list', [DashboardController::class, 'getReagentList']);
 Route::get('/reagent-chart', function () {
@@ -66,55 +66,55 @@ Route::get('/logbook-chart', function () {
 // MANAGEMENT STOCK ROUTES
 // ==========================================
 Route::get('/management-stock', [ManagementStockController::class, 'index'])
-    ->name('management-stock.index')->middleware('admin');
+    ->name('management-stock.index')->middleware('staff');
 
 Route::post('/group', [ManagementStockController::class, 'storeGroup'])->name('group.store');
 Route::post('/category', [ManagementStockController::class, 'storeCategory'])->name('category.store');
 
 Route::get('/add-reagen', [ManagementStockController::class, 'addReagen'])
-    ->middleware('admin');
+    ->middleware('staff');
 
 Route::post('/add-reagen', [ManagementStockController::class, 'addReagenStore'])
-    ->name('management-stock.add-reagen.store')->middleware('admin');
+    ->name('management-stock.add-reagen.store')->middleware('staff');
 
 Route::get('/add-stock-reagen/{guid}', [ManagementStockController::class, 'addStockReagen'])
-    ->name('reagen.addstock')->middleware('admin');
+    ->name('reagen.addstock')->middleware('staff');
 
 Route::get('/view/{guid}', [ManagementStockController::class, 'viewReagen'])
-    ->name('data.view')->middleware('admin');
+    ->name('data.view')->middleware('staff');
 
 Route::get('/msds/{guid}', [ManagementStockController::class, 'showMsds'])
-    ->name('management-stock.msds')->middleware('admin');
+    ->name('management-stock.msds')->middleware('staff');
 
 // ✅ DIPERBAIKI: {id} → {guid}
 Route::get('/coa/{guid}', [ManagementStockController::class, 'showCoa'])
-    ->name('management-stock.coa')->middleware('admin');
+    ->name('management-stock.coa')->middleware('staff');
 
 Route::get('/edit/{guid}', [ManagementStockController::class, 'editReagen'])
-    ->name('data.edit')->middleware('admin');
+    ->name('data.edit')->middleware('staff');
 
 Route::post('/delete/{guid}', [ManagementStockController::class, 'deleteReagen'])
-    ->name('data.delete')->middleware('admin');
+    ->name('data.delete')->middleware('staff');
 
 Route::post('/update/{guid}', [ManagementStockController::class, 'updateReagen'])
-    ->name('data.update')->middleware('admin');
+    ->name('data.update')->middleware('staff');
 
 Route::put('/update/{guid}', [ManagementStockController::class, 'updateReagen'])
-    ->name('data.update')->middleware('admin');
+    ->name('data.update')->middleware('staff');
 
 Route::post('/reagen/{guid}', [ManagementStockController::class, 'getReagenData'])
-    ->middleware('admin');
+    ->middleware('staff');
 
 Route::post('/add-stock-reagen', [ManagementStockController::class, 'addStock'])
-    ->name('reagen.addstockreagen')->middleware('admin');
+    ->name('reagen.addstockreagen')->middleware('staff');
 
 // ✅ DIPERBAIKI: Hapus duplikat, hanya gunakan {guid}
 Route::get('/generated-label/{guid}', [ManagementStockController::class, 'generateLabel'])
-    ->name('management-stock.print-label')->middleware('admin');
+    ->name('management-stock.print-label')->middleware('staff');
 
 // ✅ DIPERBAIKI: {id} → {guid}
 Route::delete('/management-stock/delete-stock/{guid}', [ManagementStockController::class, 'deleteStock'])
-    ->name('management-stock.delete-stock')->middleware('admin');
+    ->name('management-stock.delete-stock')->middleware('staff');
 
 Route::get('/reagen-in', [ManagementStockController::class, 'reagenIn'])
     ->name('data.reagenin');
@@ -123,18 +123,18 @@ Route::get('/reagen-out', [ManagementStockController::class, 'reagenOut'])
     ->name('data.reagenout');
 
 Route::get('/reagen-expired', [ManagementStockController::class, 'reagenExpired'])
-    ->name('reagen.expired')->middleware('admin');
+    ->name('reagen.expired')->middleware('staff');
 
 // ✅ Multiple MSDS Reagen routes
 Route::get('/reagen-msds/{guid}/view', [ManagementStockController::class, 'viewReagenMsdsDocument'])
-    ->name('reagen.msds.document.view')->middleware('admin');
+    ->name('reagen.msds.document.view')->middleware('staff');
 
 Route::delete('/reagen-msds/{guid}', [ManagementStockController::class, 'deleteReagenMsdsDocument'])
-    ->name('reagen.msds.document.delete')->middleware('admin');
+    ->name('reagen.msds.document.delete')->middleware('staff');
 
 // ✅ Toggle Active/Inactive Reagen
 Route::patch('/reagen/{guid}/toggle-status', [ManagementStockController::class, 'toggleReagenStatus'])
-    ->name('reagen.toggle-status')->middleware('admin');
+    ->name('reagen.toggle-status')->middleware('staff');
 
 // route logbook
 Route::get('/logbook', [LogbookController::class, 'index'])->name('logbook.index'); // Route untuk menampilkan data logbook
@@ -152,7 +152,7 @@ Route::post('/take-process-admin', [LogbookController::class, 'storeTakeAdmin'])
 
 
 // route order
-Route::middleware(['admin'])->group(function () {
+Route::middleware(['staff'])->group(function () {
     Route::get('/order', [OrderController::class, 'index'])->name('order.index');
     Route::get('/new-order-form', [OrderController::class, 'newOrderForm'])->name('order.new');
     Route::get('/eksisting-order-form', [OrderController::class, 'eksistingOrderForm'])->name('order.eksisting');
@@ -170,19 +170,19 @@ Route::middleware(['admin'])->group(function () {
 
 
  // route report
-Route::get('/report', [ReportController::class, 'index'])->middleware('admin')->name('report.index');
-Route::get('/report/reagen-monthly', [ReportController::class, 'reagenMonthlyReport'])->middleware('admin')->name('report.reagen-monthly');
-Route::get('/report/reagen-monthly-excel', [ReportController::class, 'exportReagenMonthlyExcel'])->middleware('admin')->name('report.reagen-monthly-excel');
-Route::get('/report/reagen-monthly-pdf', [ReportController::class, 'generateReagenMonthlyPDF'])->middleware('admin')->name('report.reagen-monthly-pdf');
+Route::get('/report', [ReportController::class, 'index'])->middleware('staff')->name('report.index');
+Route::get('/report/reagen-monthly', [ReportController::class, 'reagenMonthlyReport'])->middleware('staff')->name('report.reagen-monthly');
+Route::get('/report/reagen-monthly-excel', [ReportController::class, 'exportReagenMonthlyExcel'])->middleware('staff')->name('report.reagen-monthly-excel');
+Route::get('/report/reagen-monthly-pdf', [ReportController::class, 'generateReagenMonthlyPDF'])->middleware('staff')->name('report.reagen-monthly-pdf');
 Route::get('/report-detail', [ReportController::class, 'reportDetail'])->name('reportDetail');
-Route::get('/generate-pdf', [ReportController::class, 'generatePDF'])->name('report.print')->middleware('admin');
+Route::get('/generate-pdf', [ReportController::class, 'generatePDF'])->name('report.print')->middleware('staff');
 Route::post('/filter-logbook', [ReportController::class, 'filterLogbook'])->name('report.filter');
 Route::get('/export-logbook-pdf', [ReportController::class, 'exportLogbookPDF'])->name('report.export-logbook');
 Route::get('/generate-logbook-pdf', [ReportController::class, 'generateLogbookPDF'])->name('report.logbook-pdf');
 Route::get('/export-logbook-excel', [ReportController::class, 'exportExcel'])->name('report.logbook-excel');
 Route::get('/historical-report', [ReportController::class, 'historicalReport'])->name('report.historical');
 Route::get('/reagen-list', [ReportController::class, 'reagenList'])->name('report.reagen-list');
-Route::get('/report/reagen-annual-usage', [ReportController::class, 'annualReagenUsageReport'])->middleware('admin')->name('report.reagen-annual-usage');
+Route::get('/report/reagen-annual-usage', [ReportController::class, 'annualReagenUsageReport'])->middleware('staff')->name('report.reagen-annual-usage');
 Route::get('/historical-pdf', [ReportController::class, 'generateHistoricalPDF'])->name('report.historical-pdf');
 Route::get('/stock-opname-report', [ReportController::class, 'stockOpnameReport'])->name('report.stock-opname');
 Route::get('/stock-opname-pdf', [ReportController::class, 'generateStockOpnamePDF'])->name('report.stock-opname-pdf');
@@ -305,12 +305,12 @@ Route::get('/test-smtp', function () {
 use App\Http\Controllers\AuditLogController;
 
 // ⚠️ WAJIB: Bungkus dengan middleware auth/admin agar tidak diakses publik
-Route::middleware(['auth', 'admin'])->group(function () {
+Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/audit-logs/{id}', [AuditLogController::class, 'show'])->name('audit-logs.show');
 });
 
-Route::middleware(['admin'])->group(function () {
+Route::middleware(['staff'])->group(function () {
     // ... route existing ...
     Route::get('/storage-location', [StorageLocationController::class, 'index'])->name('storage.index');
     Route::post('/storage-location', [StorageLocationController::class, 'store'])->name('storage.store');

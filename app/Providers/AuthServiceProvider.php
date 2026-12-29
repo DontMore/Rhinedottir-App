@@ -37,6 +37,10 @@ class AuthServiceProvider extends ServiceProvider
             return $user->role === 'Admin';
         });
 
+        Gate::define('pic', function ($user) {
+            return $user->role === 'PIC';
+        });
+
         // access with organization
 
         // Gate::define('access-with-organization', function ($user) {

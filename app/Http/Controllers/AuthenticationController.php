@@ -52,8 +52,15 @@ class AuthenticationController extends Controller
             unset($validatedData['repassword']);
 
             // ✅ Otomatis isi organization_guid sesuai dengan pembuat akun
-            if (auth()->check()) {
-                $validatedData['organization_guid'] = auth()->user()->organization_guid;
+            if ($creator = auth()->user()) {
+                if (!in_array($creator->role, ['Admin', 'superadmin'], true)) {
+                    abort(403);
+                }
+
+                $validatedData['organization_guid'] = $creator->organization_guid;
+            } else {
+                // Self-registration /register-guest must never grant a privileged role
+                $validatedData['role'] = 'Analis';
             }
 
             // is_active akan otomatis true karena default di migration & model boot()
