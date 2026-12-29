@@ -235,6 +235,11 @@
             </li>
             @endif
         </ul>
+
+        <div class="mt-4 px-2 pb-2 flex items-center justify-between text-[11px] text-gray-500">
+            <span>{{ config('app.name') }}</span>
+            <span class="font-mono">v{{ config('app.version') }}</span>
+        </div>
     </div>
 </aside>
 

@@ -1,0 +1,77 @@
+name: Release
+
+# Cuts a semantic version on every push to main from Conventional Commit messages:
+#   feat:  -> minor   fix: -> patch   BREAKING CHANGE: / feat!: -> major
+# scripts/next-version.sh decides the version, standard-version bumps package.json,
+# composer.json and VERSION, writes CHANGELOG.md, commits and tags; the tag is then
+# pushed and a GitHub Release is published. Pushes with no releasable commit skip.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: semantic-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Bump semantic version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Resolve next version
+        id: version
+        run: |
+          set -uo pipefail
+          NEXT=$(bash scripts/next-version.sh)
+          LAST_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+
+          if [ -n "$NEXT" ] && git rev-parse -q --verify "v$NEXT" >/dev/null; then
+            echo "v$NEXT is already tagged"
+            NEXT=""
+          fi
+
+          echo "latest tag      : ${LAST_TAG:-none}"
+          echo "next version    : ${NEXT:-none}"
+          echo "release=$NEXT" >> "$GITHUB_OUTPUT"
+
+      - name: Bump manifests, changelog and tag
+        if: steps.version.outputs.release != ''
+        run: npx --yes standard-version@9 --release-as "${{ steps.version.outputs.release }}"
+
+      - name: Push release commit and tag
+        if: steps.version.outputs.release != ''
+        run: git push --follow-tags origin "HEAD:${{ github.ref_name }}"
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.release != ''
+        env:
+          TAG: v${{ steps.version.outputs.release }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          awk 'body && /^## / { exit } /^## / { body = 1; next } body' CHANGELOG.md > release-notes.md
+          gh release create "$TAG" --title "$TAG" --notes-file release-notes.md
+
+      - name: Nothing to release
+        if: steps.version.outputs.release == ''
+        run: echo "No releasable Conventional Commits since the last tag - skipping."

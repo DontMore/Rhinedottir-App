@@ -2,6 +2,7 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
+    "version": "0.1.0",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
@@ -41,6 +42,8 @@
         }
     },
     "scripts": {
+        "release:check": "bash scripts/next-version.sh",
+        "release:tag": "bash scripts/release.sh",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
