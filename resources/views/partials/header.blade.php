@@ -33,6 +33,11 @@
     <link href="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <!-- Tailwind offline dari public/css -->
+    <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}">
+
+    <!-- Tempat menumpuk <style> dari halaman anak -->
+    @stack('styles')
 
     <script>
         if (localStorage.getItem('sidebar_collapsed') === 'true') {
@@ -50,6 +55,7 @@
             display: none !important;
         }
     </style>
+
   </head>
 
   <body>

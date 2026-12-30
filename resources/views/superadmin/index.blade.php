@@ -1,78 +1,182 @@
 @extends('layout.main')
 
 @section('container')
-    <div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center mb-6">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-900">Organization Management</h1>
-                <p class="mt-1 text-sm text-gray-600">Manage all organizations in the system</p>
+<style>
+    :root{
+        --macos-window-bg:rgba(246,246,246,.75);
+        --macos-content-bg:#ffffff;
+        --macos-border:rgba(0,0,0,.12);
+        --macos-border-subtle:rgba(0,0,0,.06);
+        --macos-text-primary:rgba(0,0,0,.88);
+        --macos-text-secondary:rgba(0,0,0,.50);
+        --macos-text-tertiary:rgba(0,0,0,.30);
+        --macos-accent:#007aff;
+        --macos-accent-hover:#0062cc;
+        --macos-accent-active:#004fb3;
+        --macos-window-shadow:0 20px 60px rgba(0,0,0,.15),0 0 0 .5px var(--macos-border);
+    }
+
+    /* ====== FULL SCREEN WRAPPER ======
+       108px = tinggi header (±52px) + footer (±56px).
+       Sesuaikan angka ini jika header/footer Anda berbeda. */
+    .org-wrap{
+        width:100%;
+        padding:16px;                 /* desktop shell margin sesuai guide */
+        box-sizing:border-box;
+        display:flex;
+        flex-direction:column;
+        min-height:calc(100vh - 108px);
+    }
+    .macos-window{
+        flex:1;                       /* jendela mengisi sisa tinggi */
+        width:100%;
+        border-radius:12px;
+        box-shadow:var(--macos-window-shadow);
+        border:.5px solid var(--macos-border);
+        overflow:hidden;
+        display:flex;
+        flex-direction:column;
+        background:var(--macos-content-bg);
+        font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+        -webkit-font-smoothing:antialiased;
+    }
+    .window-titlebar{
+        height:52px;
+        flex-shrink:0;
+        display:flex;align-items:center;padding:0 16px;position:relative;
+        border-bottom:.5px solid var(--macos-border-subtle);
+        background:var(--macos-window-bg);
+        backdrop-filter:blur(25px) saturate(190%);
+        -webkit-backdrop-filter:blur(25px) saturate(190%);
+        user-select:none;
+    }
+    .traffic-lights{display:flex;gap:8px;align-items:center;}
+    .traffic-light{width:12px;height:12px;border-radius:50%;border:.5px solid rgba(0,0,0,.2);}
+    .traffic-light.close{background:#ff5f56;border-color:#e0443e;}
+    .traffic-light.minimize{background:#ffbd2e;border-color:#dea123;}
+    .traffic-light.maximize{background:#27c93f;border-color:#1aab29;}
+    .window-title{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--macos-text-primary);}
+    .window-content{
+        flex:1;                       /* isi jendela mengisi tinggi */
+        display:flex;
+        flex-direction:column;
+        background:var(--macos-content-bg);
+        overflow:hidden;
+        padding:20px;
+    }
+    .macos-button{height:28px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:500;
+        border:.5px solid var(--macos-border);background:var(--macos-content-bg);color:var(--macos-text-primary);
+        box-shadow:0 1px 1px rgba(0,0,0,.05);cursor:pointer;display:inline-flex;align-items:center;
+        transition:all .15s ease-out;text-decoration:none;}
+    .macos-button:hover{background:rgba(0,0,0,.05);}
+    .macos-button-primary{background:var(--macos-accent);color:#fff;border:none;}
+    .macos-button-primary:hover{background:var(--macos-accent-hover);}
+    .macos-button-primary:active{background:var(--macos-accent-active);}
+
+    .macos-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--macos-text-primary);}
+    .macos-table th{text-align:left;padding:8px 12px;font-weight:600;color:var(--macos-text-secondary);
+        border-bottom:.5px solid var(--macos-border-subtle);font-size:12px;text-transform:uppercase;letter-spacing:.5px;
+        position:sticky;top:0;background:var(--macos-content-bg);}
+    .macos-table td{padding:10px 12px;border-bottom:.5px solid var(--macos-border-subtle);}
+    .macos-table tr:last-child td{border-bottom:none;}
+    .macos-table tr:hover td{background:rgba(0,0,0,.03);}
+    .action-link{color:var(--macos-accent);text-decoration:none;font-size:13px;font-weight:500;}
+    .action-link:hover{text-decoration:underline;}
+    .action-link.danger{color:#ff3b30;background:none;border:none;padding:0;cursor:pointer;font-size:13px;font-weight:500;}
+    .action-link.danger:hover{color:#d62a1f;text-decoration:underline;}
+
+    /* Layout internal */
+    .org-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px;flex-shrink:0;}
+    .org-title{font-size:15px;font-weight:600;color:var(--macos-text-primary);margin:0;}
+    .org-subtitle{font-size:13px;color:var(--macos-text-secondary);margin:4px 0 0;}
+    .org-table-card{
+        flex:1;                       /* area tabel mengisi sisa tinggi jendela */
+        display:flex;flex-direction:column;
+        border-radius:8px;border:.5px solid var(--macos-border-subtle);
+        overflow:hidden;background:var(--macos-content-bg);
+        min-height:0;
+    }
+    .org-table-scroll{flex:1;overflow-y:auto;min-height:0;}   /* scroll di dalam jendela, ala Finder */
+    .icon-sm{width:16px;height:16px;margin-right:8px;}
+    .actions-cell{text-align:right;}
+    .actions-cell > a,.actions-cell > button{margin-left:12px;}
+    .cell-strong{font-weight:500;}
+    .cell-muted{color:var(--macos-text-secondary);}
+    .empty-cell{text-align:center;padding:40px 16px;color:var(--macos-text-secondary);font-size:13px;}
+    .hidden-form{display:none;}
+    ::selection{background:var(--macos-accent);color:#fff;}
+    .org-table-scroll::-webkit-scrollbar{width:8px;}
+    .org-table-scroll::-webkit-scrollbar-track{background:transparent;}
+    .org-table-scroll::-webkit-scrollbar-thumb{background:rgba(0,0,0,.2);border-radius:4px;}
+</style>
+
+<div class="org-wrap">
+    <div class="macos-window">
+        <!-- Titlebar + Traffic Lights -->
+        <div class="window-titlebar">
+            <div class="traffic-lights">
+                <div class="traffic-light close"></div>
+                <div class="traffic-light minimize"></div>
+                <div class="traffic-light maximize"></div>
             </div>
-            <a href="{{ route('organization.create') }}" 
-               class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 active:bg-blue-900 focus:outline-none focus:border-blue-900 focus:ring ring-blue-300 disabled:opacity-25 transition">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Add Organization
-            </a>
+            <div class="window-title">Organization Management</div>
         </div>
 
-        <div class="bg-white rounded-lg shadow overflow-hidden">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Organization</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Note</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
-                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($organizations as $org)
-                        <tr class="hover:bg-gray-50">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-gray-900">{{ $org->name }}</div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-500">{{ $org->note ?? '-' }}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-500">{{ $org->created_at->format('d M Y') }}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                <a href="{{ route('organization.show', $org->guid) }}" 
-                                class="text-indigo-600 hover:text-indigo-900">
-                                    View
-                                </a>
-                                <a href="{{ route('organization.settings', $org->guid) }}" 
-                                   class="text-green-600 hover:text-green-900">
-                                    <span class="inline-flex items-center">
-                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        </svg>
-                                        Settings
-                                    </span>
-                                </a>
-                                <a href="{{ route('organization.edit', $org->guid) }}" class="text-blue-600 hover:text-blue-900">Edit</a>
-                                <button onclick="deleteOrganization({{ $org->guid }})" class="text-red-600 hover:text-red-900">Delete</button>
-                                <form id="delete-form-{{ $org->guid }}" action="{{ route('organization.destroy', $org->guid) }}" method="POST" class="hidden">
-                                    @csrf
-                                    @method('DELETE')
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">
-                                No organizations found. Click "Add Organization" to create one.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <!-- Window Body -->
+        <div class="window-content">
+            <div class="org-toolbar">
+                <div>
+                    <h1 class="org-title">Organizations</h1>
+                    <p class="org-subtitle">Manage all organizations in the system</p>
+                </div>
+                <a href="{{ route('organization.create') }}" class="macos-button macos-button-primary">
+                    <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Add Organization
+                </a>
+            </div>
+
+            <div class="org-table-card">
+                <div class="org-table-scroll">
+                    <table class="macos-table">
+                        <thead>
+                            <tr>
+                                <th>Organization</th>
+                                <th>Note</th>
+                                <th>Created At</th>
+                                <th class="actions-cell">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($organizations as $org)
+                                <tr>
+                                    <td class="cell-strong">{{ $org->name }}</td>
+                                    <td class="cell-muted">{{ $org->note ?? '-' }}</td>
+                                    <td class="cell-muted">{{ $org->created_at->format('d M Y') }}</td>
+                                    <td class="actions-cell">
+                                        <a href="{{ route('organization.show', $org->guid) }}" class="action-link">View</a>
+                                        <a href="{{ route('organization.settings', $org->guid) }}" class="action-link">Settings</a>
+                                        <a href="{{ route('organization.edit', $org->guid) }}" class="action-link">Edit</a>
+                                        <button type="button" onclick="deleteOrganization({{ $org->guid }})" class="action-link danger">Delete</button>
+                                        <form id="delete-form-{{ $org->guid }}" action="{{ route('organization.destroy', $org->guid) }}" method="POST" class="hidden-form">
+                                            @csrf
+                                            @method('DELETE')
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="empty-cell">No organizations found. Click "Add Organization" to create one.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
-
+</div>
 @endsection
 
 @push('scripts')
