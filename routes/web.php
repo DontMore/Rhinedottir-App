@@ -287,7 +287,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/organization/{id}/add-user', [OrganizationController::class, 'addUser'])->name('organization.adduser')->middleware('admin');
     Route::post('/organization/{id}/add-user', [OrganizationController::class, 'storeUser'])->name('organization.storeuser')->middleware('admin');
     Route::get('/organization/{id}', [OrganizationController::class, 'show'])->name('organization.show')->middleware('admin');
-    Route::get('/superadmin/dashboard-all', [DashboardAllOrganizationController::class, 'index'])->name('superadmin.dashboard-all');
+    Route::get('/superadmin/dashboard-all', [DashboardAllOrganizationController::class, 'index'])
+        ->name('superadmin.dashboard-all')
+        ->middleware('can:superadmin');
 });
 
 // routes/web.php

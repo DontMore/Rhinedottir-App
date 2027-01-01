@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 
 class SuperAdminSeeder extends Seeder
 {
@@ -14,9 +13,10 @@ class SuperAdminSeeder extends Seeder
             ['email' => 'superadmin@onexternal.com'],
             [
                 'name' => 'Super Admin',
-                'username' => 'superadmin', // tambahkan username
-                'password' => Hash::make("3`[W)j!gJ;/'86<S"),
+                'username' => 'superadmin',
+                'password' => "3`[W)j!gJ;/'86<S",
                 'role' => 'superadmin',
+                'is_active' => true,
             ]
         );
     }

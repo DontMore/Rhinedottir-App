@@ -263,14 +263,14 @@
                     </div>
                 @endif
 
-                <form action="login" method="POST" class="space-y-6">
+                <form action="{{ url('/login') }}" method="POST" class="space-y-6">
                     @csrf
                     <div>
-                        <label for="username" class="block text-sm font-semibold dynamic-text mb-1.5">Username</label>
+                        <label for="username" class="block text-sm font-semibold dynamic-text mb-1.5">Username atau Email</label>
                         <div>
-                            <input id="username" name="username" type="text" required autofocus
+                            <input id="username" name="username" type="text" value="{{ old('username') }}" required autofocus
                                    class="glass-input block w-full appearance-none rounded-xl px-4 py-3 shadow-sm focus:outline-none sm:text-sm"
-                                   placeholder="Enter your username">
+                                   placeholder="Enter your username or email">
                         </div>
                     </div>
 
@@ -291,9 +291,22 @@
                     </div>
                 </form>
 
-                <div class="mt-3 text-center">
-                    <a href="{{ route('sso.qc.login') }}" class="btn btn-primary btn-block">
-                        🔐 Login dengan SSO
+                <!-- Pembatas opsional -->
+                <div class="relative my-5">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-400/30"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="px-2 font-medium dynamic-text-muted opacity-80">Or continue with</span>
+                    </div>
+                </div>
+
+                <!-- Tombol SSO -->
+                <div>
+                    <a href="{{ route('sso.qc.login') }}"
+                    class="flex w-full items-center justify-center gap-2 rounded-xl border border-white/60 bg-white/50 py-3 px-4 text-sm font-bold dynamic-text shadow-sm backdrop-blur-md hover:bg-white/80 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                        <span>🔐</span>
+                        <span>Login dengan SSO</span>
                     </a>
                 </div>
 

@@ -179,6 +179,18 @@
             @endif
             @endcanany
 
+            {{-- Dashboard All Organizations (HANYA Superadmin) --}}
+            @can('superadmin')
+            <li>
+                <a href="{{ route('superadmin.dashboard-all') }}" class="flex items-center p-2 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white group {{ request()->routeIs('superadmin.dashboard-all') ? 'bg-gray-700 text-white' : '' }}">
+                    <svg class="flex-shrink-0 w-5 h-5 text-gray-400 transition duration-75 group-hover:text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0v11.25A2.25 2.25 0 0118.75 16.5h-2.25m-12 0h12M12 16.5v4.125m-3.75-4.125H15m-3-13.5v13.5m-3.75-9.375h7.5"/>
+                    </svg>
+                    <span class="sidebar-text ms-3 whitespace-nowrap">Dashboard All</span>
+                </a>
+            </li>
+            @endcan
+
             {{-- ❌ Users Management (HANYA Admin & Superadmin, PIC TIDAK BOLEH) --}}
             @canany(['admin', 'superadmin'])
             @if(auth()->user()->organization_guid)
@@ -255,7 +267,7 @@
                     <svg class="flex-shrink-0 w-5 h-5 text-yellow-400 transition duration-75 group-hover:text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                     </svg>
-                    <span class="sidebar-text ms-3 whitespace-nowrap">Super Admin</span>
+                    <span class="sidebar-text ms-3 whitespace-nowrap">Organization</span>
                 </a>
             </li>
             @endcan
