@@ -17,6 +17,7 @@ use App\Http\Controllers\SuperAdminController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\StorageLocationController;
 use App\Http\Controllers\DashboardAllOrganizationController;
+use App\Http\Controllers\MasterDataReagenController;
 
 /*
 |--------------------------------------------------------------------------
@@ -73,6 +74,7 @@ Route::post('/group', [ManagementStockController::class, 'storeGroup'])->name('g
 Route::post('/category', [ManagementStockController::class, 'storeCategory'])->name('category.store');
 
 Route::get('/add-reagen', [ManagementStockController::class, 'addReagen'])
+    ->name('management-stock.add-reagen')
     ->middleware('staff');
 
 Route::post('/add-reagen', [ManagementStockController::class, 'addReagenStore'])
@@ -290,6 +292,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/superadmin/dashboard-all', [DashboardAllOrganizationController::class, 'index'])
         ->name('superadmin.dashboard-all')
         ->middleware('can:superadmin');
+
+    Route::get('/master-data-reagen', [MasterDataReagenController::class, 'index'])
+        ->name('master-data-reagen.index');
+    Route::post('/master-data-reagen', [MasterDataReagenController::class, 'store'])
+        ->name('master-data-reagen.store');
+    Route::post('/master-data-reagen/{guid}/adopt', [MasterDataReagenController::class, 'adopt'])
+        ->name('master-data-reagen.adopt');
 });
 
 // routes/web.php

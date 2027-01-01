@@ -19,6 +19,7 @@ class Reagen extends Model implements AuditableContract
 
     protected $fillable = [
         'guid',
+        'master_data_reagen_guid',
         'noCatalog',
         'nameReagen',
         'merk',
@@ -71,6 +72,11 @@ class Reagen extends Model implements AuditableContract
     public function organization()
     {
         return $this->belongsTo(Organization::class, 'organization_guid', 'guid');
+    }
+
+    public function masterDataReagen()
+    {
+        return $this->belongsTo(MasterDataReagen::class, 'master_data_reagen_guid', 'guid');
     }
 
     public function group()

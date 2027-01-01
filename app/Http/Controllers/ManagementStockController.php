@@ -13,6 +13,7 @@ use App\Models\ReagenGroup;
 use App\Models\ReagenCategory;
 use App\Models\StorageLocation;
 use App\Models\ReagenMsds;
+use App\Models\MasterDataReagen;
 use RealRashid\SweetAlert\Facades\Alert;
 use Carbon\Carbon;
 use PDF;
@@ -107,12 +108,7 @@ class ManagementStockController extends Controller
 
     public function addReagen()
     {
-        $user = auth()->user();
-        $groups = ReagenGroup::where('organization_guid', $user->organization_guid)->orderBy('name')->get();
-        $categories = ReagenCategory::where('organization_guid', $user->organization_guid)->orderBy('name')->get();
-        $storageLocations = StorageLocation::where('organization_guid', $user->organization_guid)->orderBy('code')->get();
-
-        return view('management-stock.add-reagen', compact('groups', 'categories', 'storageLocations'));
+        return redirect()->route('master-data-reagen.index');
     }
 
     // ============================================
@@ -208,6 +204,31 @@ class ManagementStockController extends Controller
 
         // Kosongkan kolom msds lama (legacy)
         $validatedData['msds'] = '';
+
+        $master = MasterDataReagen::firstOrCreate(
+            ['noCatalog' => $validatedData['noCatalog']],
+            [
+                'nameReagen' => $validatedData['nameReagen'],
+                'merk' => $validatedData['merk'],
+                'packSize' => $validatedData['packSize'],
+                'hazardOptions' => $validatedData['hazardOptions'] ?? null,
+                'msds' => '',
+                'signal_word' => $validatedData['signal_word'] ?? null,
+                'reagent_form' => $validatedData['reagent_form'],
+                'is_active' => true,
+            ]
+        );
+
+        $validatedData['master_data_reagen_guid'] = $master->guid;
+
+        $duplicate = Reagen::where('organization_guid', auth()->user()->organization_guid)
+            ->where('master_data_reagen_guid', $master->guid)
+            ->exists();
+
+        if ($duplicate) {
+            Alert::error('Duplikat', 'Reagen dari catalog ini sudah ada di organisasi Anda.');
+            return redirect()->back()->withInput();
+        }
 
         $reagen = Reagen::create($validatedData);
 

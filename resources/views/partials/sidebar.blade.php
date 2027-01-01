@@ -191,6 +191,18 @@
             </li>
             @endcan
 
+            {{-- Master Data Reagen (Superadmin, Admin & PIC) --}}
+            @canany(['superadmin', 'admin', 'pic'])
+            <li>
+                <a href="{{ route('master-data-reagen.index') }}" class="flex items-center p-2 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white group {{ request()->routeIs('master-data-reagen.*') ? 'bg-gray-700 text-white' : '' }}">
+                    <svg class="flex-shrink-0 w-5 h-5 text-gray-400 transition duration-75 group-hover:text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.75h4.5m-2.25 0v16.5m-7.5-12h15m-15 3h15m-15 3h15m-15 3h15"/>
+                    </svg>
+                    <span class="sidebar-text ms-3 whitespace-nowrap">Master Data Reagen</span>
+                </a>
+            </li>
+            @endcanany
+
             {{-- ❌ Users Management (HANYA Admin & Superadmin, PIC TIDAK BOLEH) --}}
             @canany(['admin', 'superadmin'])
             @if(auth()->user()->organization_guid)
