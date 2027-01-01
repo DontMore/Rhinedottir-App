@@ -124,7 +124,7 @@ select.soft-input {
             <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight">Add New Reagent</h2>
             <p class="text-sm font-medium text-slate-500 mt-1">Register a new reagent with specifications, storage, and hazards.</p>
         </div>
-        <a href="{{ route('management-stock.index') }}" class="inline-flex items-center px-6 py-3 text-sm font-bold text-slate-600 bg-white rounded-full shadow-[0px_10px_20px_rgba(0,0,0,0.04)] hover:shadow-[0px_15px_25px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all">
+        <a href="{{ route('master-data-reagen.index') }}" class="inline-flex items-center px-6 py-3 text-sm font-bold text-slate-600 bg-white rounded-full shadow-[0px_10px_20px_rgba(0,0,0,0.04)] hover:shadow-[0px_15px_25px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all">
             <svg class="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m0 0h12"/></svg>
             Back to List
         </a>

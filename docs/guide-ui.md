@@ -1,469 +1,124 @@
-# Document Design & Engineering Guidelines: macOS Web Architecture
+# Design System & UI Guidelines (`design.md`)
 
-This document serves as the canonical UI/UX engineering specification for building desktop-class web applications that mimic the native **macOS** operating system experience (Sonoma/Ventura aesthetic standards).
-
-Follow these exact architectural patterns, design tokens, layout formulas, and component behaviors when constructing web applications to ensure desktop-native fidelity, 60fps interaction performance, and strict visual precision.
+Panduan ini digunakan oleh AI Agent untuk membangun antarmuka web dengan gaya **Modern Clean SaaS Dashboard** (Soft Pill UI, Elevasi Halus, dan Dark Sidebar) seperti pada halaman *Management Stock / Reagent Inventory*.
 
 ---
 
-## 1. Visual & Spatial Foundations
+## 1. Layout & Shell Architecture
 
-### 1.1 Spatial Geometry & Grid
-
-macOS interfaces rely on structured spatial hierarchy and high visual density without feeling cluttered. All layout boundaries, margins, and component dimensions must adhere to a strict 4px/8px spatial grid.
-
-* **Base Unit**: `4px`
-* **Standard Grid Scale**: `4px`, `8px`, `12px`, `16px`, `20px`, `24px`, `32px`, `48px`, `64px`
-* **Desktop Shell Margins**: `16px` padding around floating window structures.
-* **Window Inset Padding**: Content containers inside application windows use a uniform `16px` or `20px` internal padding.
-
-### 1.2 Color Systems & Light/Dark Adaptation
-
-Color tokens must dynamic-shift based on system appearance (`prefers-color-scheme` or manually toggled `.dark` class). Avoid pure blacks (`#000000`) and pure whites (`#ffffff`) for backgrounds to prevent visual harshness.
-
-```css
-:root {
-  /* Light Mode Palette */
-  --macos-window-bg: rgba(246, 246, 246, 0.75);
-  --macos-sidebar-bg: rgba(235, 235, 240, 0.60);
-  --macos-content-bg: #ffffff;
-  --macos-border: rgba(0, 0, 0, 0.12);
-  --macos-border-subtle: rgba(0, 0, 0, 0.06);
-  
-  --macos-text-primary: rgba(0, 0, 0, 0.88);
-  --macos-text-secondary: rgba(0, 0, 0, 0.50);
-  --macos-text-tertiary: rgba(0, 0, 0, 0.30);
-  
-  --macos-accent: #007aff; /* System Blue */
-  --macos-accent-hover: #0062cc;
-  --macos-accent-active: #004fb3;
-
-  --macos-window-shadow: 0 20px 60px rgba(0, 0, 0, 0.25), 0 0 0 0.5px var(--macos-border);
-  --macos-dock-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-}
-
-.dark {
-  /* Dark Mode Palette */
-  --macos-window-bg: rgba(40, 40, 40, 0.75);
-  --macos-sidebar-bg: rgba(30, 30, 30, 0.60);
-  --macos-content-bg: #1e1e1e;
-  --macos-border: rgba(255, 255, 255, 0.15);
-  --macos-border-subtle: rgba(255, 255, 255, 0.08);
-  
-  --macos-text-primary: rgba(255, 255, 255, 0.90);
-  --macos-text-secondary: rgba(255, 255, 255, 0.55);
-  --macos-text-tertiary: rgba(255, 255, 255, 0.35);
-
-  --macos-accent: #0a84ff;
-  --macos-accent-hover: #409cff;
-  --macos-accent-active: #0066d6;
-
-  --macos-window-shadow: 0 25px 65px rgba(0, 0, 0, 0.65), 0 0 0 0.5px var(--macos-border);
-  --macos-dock-shadow: 0 15px 35px rgba(0, 0, 0, 0.75);
-}
-```
-
-### 1.3 Material Vibrancy (Vibrancy & Backdrop Blur)
-
-Vibrancy is the defining characteristic of macOS UI elements (Window Sidebars, Menu Bars, Dock, and Toolbars).
-
-```css
-/* Core Vibrancy Utility Class */
-.macos-vibrancy {
-  background-color: var(--macos-window-bg);
-  backdrop-filter: blur(25px) saturate(190%);
-  -webkit-backdrop-filter: blur(25px) saturate(190%);
-}
-
-.macos-vibrancy-sidebar {
-  background-color: var(--macos-sidebar-bg);
-  backdrop-filter: blur(30px) saturate(200%);
-  -webkit-backdrop-filter: blur(30px) saturate(200%);
-}
-```
-
-### 1.4 Typography Hierarchy
-
-macOS UI relies on Apple's San Francisco (`-apple-system`) font stack with precise tracking, weight, and anti-aliasing configurations.
-
-* **Font Family**: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif`
-* **Font Smoothing**: Always enforce `-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;`
-
-| Element | Size | Weight | Tracking (Letter Spacing) | Line Height |
-| --- | --- | --- | --- | --- |
-| **System Menu Bar** | `13px` | `500` (Medium) | `-0.1px` | `16px` |
-| **Window Title** | `13px` | `600` (Semi-Bold) | `-0.1px` | `16px` |
-| **Sidebar Heading** | `11px` | `700` (Bold) | `0.6px` (Uppercase) | `14px` |
-| **Sidebar Item** | `13px` | `400` (Regular) | `0px` | `18px` |
-| **Body Text** | `14px` | `400` (Regular) | `-0.15px` | `20px` |
-| **Large Title** | `22px` | `700` (Bold) | `-0.3px` | `28px` |
+Aplikasi menggunakan struktur 3 bagian utama:
+1. **Left Sidebar (Collapsed/Minimal by default)**:
+   - Lebar: `64px` – `72px` (`w-16` atau `w-[68px]`).
+   - Background: Gelap pekat (`#0F172A` / `slate-900` atau `#111827`).
+   - Ikon navigasi: Vertikal di tengah dengan ukuran `20px`, warna non-aktif `#94A3B8`.
+   - Item Aktif: Latar belakang *rounded-lg* semi-transparan (`rgba(255, 255, 255, 0.12)` atau `#1E293B`), ikon berwarna putih terang.
+2. **Top Header Bar**:
+   - Tinggi: `64px` (`h-16`), menempel di atas (`sticky top-0`).
+   - Background: Putih solid (`#FFFFFF`) dengan garis bawah tipis (`border-b border-slate-100`).
+   - Kiri: Tombol *hamburger menu* (toggle sidebar) + Judul Halaman (`16px`–`18px`, `font-semibold`, `#0F172A`).
+   - Kanan: Avatar inisial pengguna berbentuk lingkaran (`36px x 36px`, contoh background `#EA580C` / oranye, teks putih tebal `WA`).
+3. **Main Content Area**:
+   - Background: Putih kebiruan sangat lembut (`#F8FAFC`).
+   - Padding: `24px` – `32px`.
+   - Semua komponen utama (Filter Bar, Tabel Data) dibungkus dalam **Floating White Card** terpisah dengan jarak antar kartu `20px` – `24px`.
 
 ---
 
-## 2. Desktop Shell Architecture
+## 2. Color Palette & Design Tokens
 
-A macOS web application layout consists of five core regions:
+### Backgrounds & Surfaces
+- **Sidebar Background**: `#0F172A`
+- **Page Canvas**: `#F8FAFC`
+- **Card Surface**: `#FFFFFF`
+- **Input / Control Surface**: `#F1F5F9` (atau `#F8FAFC` dengan border `#E2E8F0`)
 
-1. **Top System Menu Bar**
-2. **Desktop Workspace**
-3. **Application Windows**
-4. **Dock**
-5. **Contextual Overlay Layers (Control Center, Dropdown Menus)**
+### Typography Colors
+- **Primary Text / Headings**: `#0F172A`
+- **Secondary / Subtitle Text**: `#64748B`
+- **Table Header Text**: `#94A3B8` (Uppercase, tracking lebar)
 
-```
-+-------------------------------------------------------------------+
-|                        TOP SYSTEM MENU BAR                        |
-+-------------------------------------------------------------------+
-|                                                                   |
-|   +-----------------------------------------------------------+   |
-|   | APPLICATION WINDOW                                        |   |
-|   | +-----------------+-------------------------------------+ |   |
-|   | | WINDOW TITLE    | CONTROLS & SEARCH                   | |   |
-|   | +-----------------+-------------------------------------+ |   |
-|   | | SIDEBAR         | MAIN CONTENT VIEW                   | |   |
-|   | | (Vibrancy)      | (White/Dark Solid)                  | |   |
-|   | |                 |                                     | |   |
-|   | +-----------------+-------------------------------------+ |   |
-|   +-----------------------------------------------------------+   |
-|                                                                   |
-|                       DOCK CONTAINER (Bottom)                     |
-+-------------------------------------------------------------------+
-```
+### Action & Semantic Colors
+- **Primary (Apply Filter)**: `#2563EB` (Hover: `#1D4ED8`)
+- **Action `+ Group` (Indigo)**: `#5B5CE6` / `#4F46E5`
+- **Action `+ Category` (Purple)**: `#9333EA` / `#A855F7`
+- **Action `+ Stock In` (Emerald)**: `#10B981`
+- **Action `- Stock Out` (Amber/Orange)**: `#D97706` / `#F59E0B`
+
+### Soft Badge & Table Action Colors (Pastel Pill)
+- **Active / OK / `+ Stock` (Green Soft)**: Background `#DCFCE7`, Text `#15803D`, Border (opsional) `#86EFAC`
+- **View (Blue Soft)**: Background `#DBEAFE`, Text `#1D4ED8`
+- **Edit (Indigo Soft)**: Background `#E0E7FF`, Text `#4338CA`
+- **Warning / Disable Icon (Amber Soft)**: Background `#FEF3C7`, Text `#B45309`
+- **Delete Icon (Red Soft)**: Background `#FEE2E2`, Text `#DC2626`
 
 ---
 
-## 3. Detailed Component Specifications
+## 3. Typography
 
-### 3.1 Top System Menu Bar
-
-The system menu bar spans full screen at `height: 28px`, fixed at the top of the viewport with depth index `z-index: 9999`.
-
-* **Height**: `28px`
-* **Padding**: `0 12px`
-* **Font Size**: `13px`
-* **Left Group**: Apple Logo, Active App Name (Bold), App Menus (File, Edit, View, History, Window, Help)
-* **Right Group**: Status Items (Battery, Wi-Fi, Search/Spotlight, Control Center, Clock)
-
-```html
-<header class="macos-menu-bar macos-vibrancy">
-  <div class="menu-bar-left">
-    <button class="menu-item apple-logo"><svg>...</svg></button>
-    <button class="menu-item app-name">AppTitle</button>
-    <button class="menu-item">File</button>
-    <button class="menu-item">Edit</button>
-    <button class="menu-item">View</button>
-  </div>
-  <div class="menu-bar-right">
-    <div class="status-item"><span id="clock">Wed Sep 13 09:44 AM</span></div>
-  </div>
-</header>
-```
-
-```css
-.macos-menu-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 28px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 8px;
-  font-size: 13px;
-  color: var(--macos-text-primary);
-  z-index: 9999;
-  border-bottom: 0.5px solid var(--macos-border-subtle);
-  user-select: none;
-}
-.menu-item {
-  background: transparent;
-  border: none;
-  padding: 2px 8px;
-  border-radius: 4px;
-  color: inherit;
-  font-size: 13px;
-}
-.menu-item:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.dark .menu-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-```
-
-### 3.2 Window Structure & Header
-
-Every application window must be encapsulated within a window container featuring a clean unified header/titlebar with the page title aligned to the left, and optionally a sidebar-content split layout.
-
-* **Corner Radius**: `12px` or `10px`
-* **Border**: `0.5px solid var(--macos-border)`
-* **Titlebar Alignment**: Left-aligned page/window title (`justify-content: flex-start`), without window control traffic lights.
-
-```html
-<div class="macos-window">
-  <!-- Titlebar -->
-  <div class="window-titlebar macos-vibrancy">
-    <div class="window-title">App Title — Workspace</div>
-  </div>
-  
-  <!-- Window Body -->
-  <div class="window-body">
-    <aside class="window-sidebar macos-vibrancy-sidebar">
-      <!-- Navigation items -->
-    </aside>
-    <main class="window-content">
-      <!-- Core Application UI -->
-    </main>
-  </div>
-</div>
-```
-
-```css
-.macos-window {
-  width: 900px;
-  height: 600px;
-  border-radius: 12px;
-  box-shadow: var(--macos-window-shadow);
-  border: 0.5px solid var(--macos-border);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--macos-content-bg);
-}
-
-.window-titlebar {
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0 20px;
-  position: relative;
-  border-bottom: 0.5px solid var(--macos-border-subtle);
-  user-select: none;
-}
-
-.window-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--macos-text-primary);
-  text-align: left;
-}
-
-.window-body {
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-}
-
-.window-sidebar {
-  width: 220px;
-  border-right: 0.5px solid var(--macos-border-subtle);
-  padding: 12px 8px;
-}
-
-.window-content {
-  flex: 1;
-  background: var(--macos-content-bg);
-  overflow-y: auto;
-  padding: 20px;
-}
-```
-
-### 3.3 The macOS Dock
-
-The Dock floats fixed at the bottom center of the screen with strong vibrancy, high rounded corners, and icon magnifications.
-
-* **Bottom Margin**: `8px`
-* **Padding**: `6px 8px`
-* **Corner Radius**: `20px`
-* **Icon Size**: `48px x 48px` standard desktop size.
-* **Active Indicator**: `4px` dot centered under open app icons.
-
-```html
-<nav class="macos-dock-wrapper">
-  <div class="macos-dock macos-vibrancy">
-    <div class="dock-item active">
-      <img src="finder-icon.png" alt="Finder" class="dock-icon" />
-      <span class="dock-dot"></span>
-    </div>
-    <div class="dock-item">
-      <img src="safari-icon.png" alt="Safari" class="dock-icon" />
-      <span class="dock-dot"></span>
-    </div>
-    <div class="dock-separator"></div>
-    <div class="dock-item">
-      <img src="trash-icon.png" alt="Trash" class="dock-icon" />
-    </div>
-  </div>
-</nav>
-```
-
-```css
-.macos-dock-wrapper {
-  position: fixed;
-  bottom: 8px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  z-index: 9999;
-  pointer-events: none;
-}
-
-.macos-dock {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 20px;
-  border: 0.5px solid var(--macos-border);
-  box-shadow: var(--macos-dock-shadow);
-}
-
-.dock-item {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-.dock-item:hover {
-  transform: scale(1.15) translateY(-6px);
-}
-
-.dock-icon {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.dock-separator {
-  width: 0.5px;
-  height: 36px;
-  background-color: var(--macos-border);
-  margin: 0 4px;
-}
-
-.dock-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background-color: var(--macos-text-primary);
-  position: absolute;
-  bottom: -4px;
-}
-```
+- **Font Family**: `Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+- **Page Heading (`Reagent Inventory`)**: `22px` – `24px`, `font-bold` (`700`), color `#0F172A`, `letter-spacing: -0.02em`.
+- **Page Subtitle**: `13px`, `font-normal` (`400`), color `#64748B`.
+- **Table Header**: `11px`, `font-bold` (`700`), `uppercase`, `letter-spacing: 0.06em`, color `#94A3B8`.
+- **Table Cell Data**: `13px` – `14px`, color `#1E293B` (kolom nama utama & stok menggunakan `font-bold` / `font-semibold`).
 
 ---
 
-## 4. UI Controls & Native Micro-Components
+## 4. Elevations & Border Radius
 
-### 4.1 Segmented Controls & Buttons
+Gaya visual ini sangat mengandalkan **bentuk kapsul (*pill*)** dan **kartu dengan sudut membulat besar**.
 
-#### Buttons
-
-Primary buttons use system accent colors, while secondary buttons use subtle fill backgrounds.
-
-```css
-.macos-button {
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 5px;
-  font-size: 13px;
-  font-weight: 400;
-  border: 0.5px solid var(--macos-border);
-  background: var(--macos-content-bg);
-  color: var(--macos-text-primary);
-  box-shadow: 0 1px 1px rgba(0,0,0,0.05);
-  cursor: pointer;
-  outline: none;
-}
-
-.macos-button-primary {
-  background: var(--macos-accent);
-  color: #ffffff;
-  border: none;
-}
-.macos-button-primary:hover {
-  background: var(--macos-accent-hover);
-}
-```
-
-#### Segmented Control
-
-Used for switching sub-views within toolbars.
-
-```css
-.macos-segmented-control {
-  display: inline-flex;
-  background: rgba(0, 0, 0, 0.06);
-  padding: 2px;
-  border-radius: 6px;
-}
-.dark .macos-segmented-control {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.segment-btn {
-  padding: 3px 12px;
-  font-size: 12px;
-  border: none;
-  background: transparent;
-  color: var(--macos-text-secondary);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.segment-btn.active {
-  background: #ffffff;
-  color: var(--macos-text-primary);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
-  font-weight: 500;
-}
-.dark .segment-btn.active {
-  background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-}
-```
+- **Main Card (Filter & Table Container)**:
+  - `border-radius: 20px` (`rounded-[20px]` atau `rounded-2xl`).
+  - `box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02)`.
+  - `border: 1px solid rgba(226, 232, 240, 0.6)` (sangat tipis atau tanpa border keras).
+- **Buttons, Inputs, Selects, Badges**:
+  - **Wajib menggunakan `border-radius: 9999px` (`rounded-full`)** untuk semua tombol aksi, *dropdown filter*, kolom pencarian, dan *badge* status.
+- **Icon-Only Action Buttons**:
+  - Lingkaran penuh `32px x 32px` (`rounded-full`).
 
 ---
 
-## 5. Interaction Mechanics & Motion Architecture
+## 5. Component Specifications
 
-To feel like a native desktop operating system, motion timing must closely track Apple's Quartz/CoreAnimation curves.
+### 5.1 Page Header & Action Bar
+- Diletakkan langsung di atas area canvas (bukan di dalam kartu putih).
+- **Kiri**: Judul utama (`h1`) dan deskripsi singkat 1 baris di bawahnya.
+- **Kanan**: Deretan tombol aksi utama berbentuk *pill* (`gap-2.5` atau `gap-3`), dengan ikon `+` / `-` di sebelah kiri teks (`px-4 py-2 text-sm font-semibold text-white rounded-full shadow-sm`).
 
-### 5.1 Easing Curves & Timing Standards
+### 5.2 Filter Card
+- Dibungkus dalam kartu putih (`rounded-2xl p-5 mb-6`).
+- **Baris 1 (Grid 4 Kolom / Flex Wrap)**:
+  - Kolom pencarian dengan ikon kaca pembesar di kiri (`bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm`).
+  - Dropdown `All Groups`, `All Categories`, dan `Active Only` (gaya kapsul serupa dengan ikon panah chevron di kanan).
+- **Baris 2**:
+  - Tombol `Apply Filter` (Biru solid `#2563EB`, teks putih, ikon kaca pembesar).
+  - Tombol `Reset` (Abu-abu sangat muda `#F1F5F9`, teks `#334155`, ikon putar/refresh).
 
-* **Standard Motion (Opening windows, dialog popovers)**: `transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1)`
-* **Subtle Hover Transitions**: `transition: background 0.15s ease-out, color 0.15s ease-out`
-* **Dock Magnification Easing**: `cubic-bezier(0.25, 1, 0.5, 1)`
-
-### 5.2 Window Dragging & Depth Stacking
-
-1. **Window Focus Behavior**:
-   * Active window shadow: `0 20px 60px rgba(0,0,0,0.3)`
-   * Inactive window shadow: `0 5px 20px rgba(0,0,0,0.15)`
-   * Inactive window titlebar text opacity should drop to `0.4`.
-
-2. **Dragging Mechanics**:
-   * Implement event listeners for `mousedown` on `.window-titlebar` to update `transform: translate3d(x, y, 0)`.
-   * Bring clicked window to top by dynamically incrementing its `z-index`.
+### 5.3 Data Table Card
+- Dibungkus dalam kartu putih terpisah (`rounded-2xl overflow-hidden px-6 py-4`).
+- **Header (`thead`)**: Tanpa background abu-abu gelap, cukup teks `uppercase` abu-abu dengan garis bawah tipis (`border-b border-slate-100`).
+- **Baris (`tbody tr`)**:
+  - Padding vertikal lega (`py-4`).
+  - Garis pemisah antar baris sangat halus (`border-b border-slate-100`, baris terakhir tanpa border).
+  - Efek hover lembut (`hover:bg-slate-50/70 transition-colors`).
+- **Status & MSDS Badge**:
+  - `Active`: Pill hijau lembut dengan titik indikator (`• Active`).
+  - `OK`: Pill hijau lembut dengan border tipis hijau dan ikon centang (`✓ OK`).
+- **Kolom Actions (Rata Kanan)**:
+  - Deretan tombol *pill* mini dan tombol ikon bulat (`gap-2 justify-end`):
+    - Ikon Disable (Lingkaran kuning lembut)
+    - `View` (Pill biru lembut + ikon mata)
+    - `Edit` (Pill indigo lembut + ikon pensil)
+    - `+ Stock` (Pill hijau lembut)
+    - Ikon Delete (Lingkaran merah lembut + ikon tempat sampah)
 
 ---
 
-## 6. Engineering Checklist for macOS Web UI
+## 6. AI Implementation Checklist
 
-Before publishing or committing macOS-styled UI components, verify against this quality checklist:
-
-* [ ] **Vibrancy Layer Check**: Does backdropping fail gracefully when translucent element moves over high-contrast content?
-* [ ] **No Native Scrollbars**: Are browser scrollbars hidden or styled to match macOS thin overlay scrollbars? (`::-webkit-scrollbar { width: 6px; }`).
-* [ ] **Text Selection Color**: Is selection background set to system accent tint? (`::selection { background: var(--macos-accent); color: white; }`).
-* [ ] **User Select Prevention**: Are window headers, menu bars, buttons, and sidebars set to `user-select: none`?
-* [ ] **Sub-pixel Borders**: Are borders set to `0.5px solid` where possible to match Retina Display crispness?
-* [ ] **Dark Mode Sync**: Do translucent sidebars correctly shift saturation and backdrop blur values when switching to dark mode?
+Saat membuat atau memodifikasi halaman menggunakan panduan ini, pastikan:
+- [ ] Semua tombol, input, dropdown, dan badge menggunakan `rounded-full` (*pill shape*).
+- [ ] Filter dan Tabel berada di dua kartu putih terpisah di atas latar belakang `#F8FAFC`.
+- [ ] Hindari border hitam/abu-abu tebal; gunakan *soft drop shadow* dan `border-slate-100`.
+- [ ] Gunakan warna *pastel soft* untuk tombol aksi di dalam baris tabel agar tidak menyaingi tombol aksi utama di pojok kanan atas.
+- [ ] Pastikan spasi antar elemen konsisten (`gap-2` untuk aksi tabel, `gap-3` untuk tombol header, `gap-4` untuk grid filter).

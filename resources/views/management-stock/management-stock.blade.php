@@ -299,12 +299,6 @@ select.soft-input {
             <p class="text-sm font-medium text-slate-500 mt-1">Manage stock, track movements, and organize reagents.</p>
         </div>
         <div class="flex gap-3 flex-wrap">
-            <a href="{{ route('master-data-reagen.index') }}" class="soft-btn soft-btn-primary">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                </svg>
-                Add New
-            </a>
             <button type="button" id="openGroupModal" class="soft-btn soft-btn-indigo">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14m7-7H5"/>

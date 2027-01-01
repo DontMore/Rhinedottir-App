@@ -108,7 +108,22 @@ class ManagementStockController extends Controller
 
     public function addReagen()
     {
-        return redirect()->route('master-data-reagen.index');
+        $user = auth()->user();
+        $groups = ReagenGroup::where('organization_guid', $user->organization_guid)
+            ->orderBy('name')
+            ->get();
+        $categories = ReagenCategory::where('organization_guid', $user->organization_guid)
+            ->orderBy('name')
+            ->get();
+        $storageLocations = StorageLocation::where('organization_guid', $user->organization_guid)
+            ->orderBy('code')
+            ->get();
+
+        return view('management-stock.add-reagen', compact(
+            'groups',
+            'categories',
+            'storageLocations'
+        ));
     }
 
     // ============================================

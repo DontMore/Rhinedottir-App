@@ -30,7 +30,9 @@ class OrganizationController extends Controller
     public function show($id)
     {
         $organization = Organization::findOrFail($id);
-        return view('organization.show', compact('organization'));
+        $usersCount = User::where('organization_guid', $id)->count();
+
+        return view('organization.show', compact('organization', 'usersCount'));
     }
 
     public function edit($id)
