@@ -19,7 +19,7 @@ class StorageLocationController extends Controller
             'Environment', 'Flammable', 'Irritant', 'Oxidising'
         ];
 
-        return view('storage.index', compact('locations', 'hazardOptions'));
+        return view('storage.react', compact('locations', 'hazardOptions'));
     }
 
     public function store(Request $request)

@@ -85,7 +85,7 @@ class OrderController extends Controller
             ]
         );
 
-        return view('order.order', compact('orders', 'recommendations'));
+        return view('order.react', compact('orders', 'recommendations'));
     }
 
     /**
@@ -93,7 +93,7 @@ class OrderController extends Controller
      */
     public function newOrderForm()
     {
-        return view('order.new-order-form');
+        return view('order.react-new');
     }
 
     /**
@@ -115,7 +115,7 @@ class OrderController extends Controller
         $selectedCatalog = $request->input('catalog');
         $selectedGuid = $request->input('reagen_guid'); // ✅ Tambahan untuk GUID
 
-        return view('order.eksisting-order-form', compact('reagens', 'selectedCatalog', 'selectedGuid'));
+        return view('order.react-existing', compact('reagens', 'selectedCatalog', 'selectedGuid'));
     }
 
     /**
@@ -169,7 +169,7 @@ class OrderController extends Controller
         $created_at = $order->created_at ? Carbon::parse($order->created_at) : Carbon::now();
         $daysPassed = $created_at->diffInDays(Carbon::now());
         
-        return view('order.view-order', compact('order', 'daysPassed'));
+        return view('order.react-detail', compact('order', 'daysPassed'));
     }
 
     /**

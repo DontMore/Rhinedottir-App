@@ -10,6 +10,6 @@ class SuperAdminController extends Controller
     public function index()
     {
         $organizations = Organization::all();
-        return view('superadmin.index', compact('organizations'));
+        return view('superadmin.react-index', compact('organizations'));
     }
 }

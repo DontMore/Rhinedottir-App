@@ -11,7 +11,7 @@ class OrganizationController extends Controller
 {
     public function create()
     {
-        return view('organization.create');
+        return view('organization.react-form', ['formMode' => 'create']);
     }
 
     public function store(Request $request)
@@ -32,13 +32,13 @@ class OrganizationController extends Controller
         $organization = Organization::findOrFail($id);
         $usersCount = User::where('organization_guid', $id)->count();
 
-        return view('organization.show', compact('organization', 'usersCount'));
+        return view('organization.react-detail', compact('organization', 'usersCount'));
     }
 
     public function edit($id)
     {
         $organization = Organization::findOrFail($id);
-        return view('organization.edit', compact('organization'));
+        return view('organization.react-form', ['formMode' => 'edit', 'organization' => $organization]);
     }
 
     public function update(Request $request, $id)
@@ -75,13 +75,13 @@ class OrganizationController extends Controller
         // ✅ PERBAIKAN: organization_id → organization_guid
         $users = User::where('organization_guid', $id)->get();
 
-        return view('organization.settings', compact('organization', 'users'));
+        return view('organization.react-settings', compact('organization', 'users'));
     }
 
     public function addUser($id)
     {
         $organization = Organization::findOrFail($id);
-        return view('organization.add-user', compact('organization'));
+        return view('organization.react-form', ['formMode' => 'user', 'organization' => $organization]);
     }
 
     /**

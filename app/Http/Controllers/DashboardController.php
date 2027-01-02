@@ -81,7 +81,7 @@ class DashboardController extends Controller
             ->get();
 
         // ✅ RETURN VIEW DENGAN DATA BARU $monthlyActualUsage
-        return view('dashboard.dashboard', compact(
+        return view('dashboard.react', compact(
             'totalReagen',
             'totalQuantity',
             'totalQuantityIn',

@@ -15,7 +15,7 @@ class AuthenticationController extends Controller
      */
     public function login()
     {
-        return view('auth.login');
+        return view('auth.react-login');
     }
 
     /**
@@ -23,7 +23,7 @@ class AuthenticationController extends Controller
      */
     public function register()
     {
-        return view('auth.register');
+        return view('auth.react-register');
     }
 
     /**
@@ -31,7 +31,7 @@ class AuthenticationController extends Controller
      */
     public function registerGuest()
     {
-        return view('auth.register-guest');
+        return view('auth.react-register-guest');
     }
 
     /**
@@ -186,7 +186,7 @@ class AuthenticationController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('auth.user-list', compact('users'));
+        return view('auth.react-users', compact('users'));
     }
 
     /**
@@ -208,7 +208,7 @@ class AuthenticationController extends Controller
             return redirect()->route('user.index')->with('error', 'Access denied.');
         }
 
-        return view('auth.edit-user', compact('user'));
+        return view('auth.react-edit-user', compact('user'));
     }
 
     /**

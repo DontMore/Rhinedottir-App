@@ -59,7 +59,7 @@ class AuditLogController extends Controller
         }
         $users = $usersQuery->pluck('name', 'guid');
 
-        return view('audit-logs.index', compact('audits', 'models', 'events', 'users'));
+        return view('audit-logs.react', compact('audits', 'models', 'events', 'users'));
     }
 
     /**
@@ -84,6 +84,6 @@ class AuditLogController extends Controller
             abort(403, 'Anda tidak memiliki akses ke audit log ini.');
         }
 
-        return view('audit-logs.show', compact('audit'));
+        return view('audit-logs.react-detail', compact('audit'));
     }
 }

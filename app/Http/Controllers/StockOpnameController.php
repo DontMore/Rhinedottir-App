@@ -78,7 +78,7 @@ class StockOpnameController extends Controller
             return $item;
         });
 
-        return view('stock-opname.so-list', compact('data'));
+        return view('stock-opname.react-list', compact('data'));
     }
 
     /**
@@ -178,7 +178,7 @@ class StockOpnameController extends Controller
             ->where('organization_guid', $orgGuid)
             ->first();
 
-        return view('stock-opname.so-detail', compact('reagens', 'month', 'year', 'stockOpname'));
+        return view('stock-opname.react-detail', compact('reagens', 'month', 'year', 'stockOpname'));
     }
 
     /**
@@ -263,7 +263,7 @@ class StockOpnameController extends Controller
                 ->get();
 
             Alert::success('Success!', 'Stock data has been generated successfully');
-            return view('stock-opname.so-detail', compact('reagens', 'month', 'year'));
+            return view('stock-opname.react-detail', compact('reagens', 'month', 'year'));
             
         } catch (\Exception $e) {
             DB::rollback();
@@ -454,7 +454,7 @@ class StockOpnameController extends Controller
             ->where('is_active', true)
             ->get();
 
-        return view('stock-opname.stock-adjustment', compact('reagens', 'allUsers'));
+        return view('stock-opname.react-adjustment', compact('reagens', 'allUsers'));
     }
 
     public function previewStockAdjustment(Request $request)

@@ -35,7 +35,7 @@ class ReportController extends Controller
             $q->where('organization_guid', $user->organization_guid);
         })->get();
         
-        return view('report.report', compact('report'));
+        return view('report.react', compact('report'));
     }
 
     public function reagenMonthlyReport(Request $request)
@@ -111,7 +111,7 @@ class ReportController extends Controller
             ];
         });
 
-        return view('report.reagen-monthly-report', compact('data', 'year'));
+        return view('report.react-monthly', compact('data', 'year'));
     }
 
     public function exportReagenMonthlyExcel(Request $request)
@@ -230,7 +230,7 @@ class ReportController extends Controller
             ->orderBy('nameReagen')
             ->get();
 
-        return view('report.report-detail', compact('logbooks', 'reagens'));
+        return view('report.react-logbook', compact('logbooks', 'reagens'));
     }
 
     /**
@@ -393,7 +393,7 @@ class ReportController extends Controller
             ->orderBy('nameReagen')
             ->get();
 
-        return view('report.historical-report', compact('histories', 'reagens', 'summary'));
+        return view('report.react-historical', compact('histories', 'reagens', 'summary'));
     }
 
     public function reagenList()
@@ -406,7 +406,7 @@ class ReportController extends Controller
             ->orderBy('nameReagen')
             ->get();
 
-        return view('report.reagen-list', compact('reagens'));
+        return view('report.react-reagen-list', compact('reagens'));
     }
 
     public function exportReagenListExcel()
@@ -603,7 +603,7 @@ class ReportController extends Controller
 
         $reagents = $query->orderBy('expiredDate')->get();
 
-        return view('report.expired-reagen', compact('reagents'));
+        return view('report.react-expired', compact('reagents'));
     }
 
     public function exportExpiredPDF(Request $request)
@@ -712,6 +712,6 @@ class ReportController extends Controller
             }, SORT_REGULAR, $direction === 'desc');
         }
 
-        return view('report.reagen-annual-usage', compact('report', 'year', 'selectedSignalWord', 'sortBy', 'direction'));
+        return view('report.react-annual', compact('report', 'year', 'selectedSignalWord', 'sortBy', 'direction'));
     }
 }

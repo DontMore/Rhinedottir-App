@@ -25,7 +25,7 @@ class MsdsController extends Controller
             ->orderBy('nameReagen')
             ->paginate(12);
 
-        return view('msds.index', compact('reagens'));
+        return view('msds.react', compact('reagens'));
     }
 
     /**
@@ -41,7 +41,7 @@ class MsdsController extends Controller
         }
 
         $reagen->load('msdsDocuments');
-        return view('msds.upload', compact('reagen'));
+        return view('msds.react-upload', compact('reagen'));
     }
 
     /**
@@ -132,7 +132,7 @@ class MsdsController extends Controller
         // Ambil semua dokumen MSDS untuk reagen ini, diurutkan dari yang terbaru
         $documents = $reagen->msdsDocuments()->latest()->get();
         
-        return view('msds.manage', compact('reagen', 'documents'));
+        return view('msds.react-manage', compact('reagen', 'documents'));
     }
 
     /**

@@ -63,7 +63,7 @@ class ManagementStockController extends Controller
         $groups = ReagenGroup::where('organization_guid', $user->organization_guid)->latest()->get();
         $categories = ReagenCategory::where('organization_guid', $user->organization_guid)->latest()->get();
 
-        return view('management-stock.management-stock', compact('reagens', 'groups', 'categories', 'status'));
+        return view('management-stock.react', compact('reagens', 'groups', 'categories', 'status'));
     }
 
     public function storeGroup(Request $request)
@@ -119,7 +119,7 @@ class ManagementStockController extends Controller
             ->orderBy('code')
             ->get();
 
-        return view('management-stock.add-reagen', compact(
+        return view('management-stock.add-reagen-react', compact(
             'groups',
             'categories',
             'storageLocations'
@@ -287,7 +287,7 @@ class ManagementStockController extends Controller
 
         $hazardOptions = array_filter(explode(',', $data->hazardOptions ?? ''));
 
-        return view('management-stock.view-reagen', compact(
+        return view('management-stock.view-reagen-react', compact(
             'data', 'hazardOptions', 'reagenInPaginated', 'reagenMsdsDocuments'
         ));
     }
@@ -314,7 +314,7 @@ class ManagementStockController extends Controller
         $categories = ReagenCategory::where('organization_guid', $user->organization_guid)->orderBy('name')->get();
         $storageLocations = StorageLocation::where('organization_guid', $user->organization_guid)->orderBy('code')->get();
 
-        return view('management-stock.edit-reagen', compact(
+        return view('management-stock.edit-reagen-react', compact(
             'data', 'hazardOptions', 'groups', 'categories', 'storageLocations', 'reagenMsdsDocuments'
         ));
     }
@@ -630,7 +630,7 @@ class ManagementStockController extends Controller
             abort(404, "Data reagen tidak ditemukan atau Anda tidak memiliki akses.");
         }
 
-        return view('management-stock.add-stock-reagen', compact('reagen'));
+        return view('management-stock.add-stock-react', compact('reagen'));
     }
 
     public function generateLabel($guid)
@@ -745,7 +745,7 @@ class ManagementStockController extends Controller
             ['path' => request()->url()]
         );
 
-        return view('management-stock.reagen-in', compact('paginatedData'));
+        return view('management-stock.reagen-in-react', compact('paginatedData'));
     }
 
     public function reagenOut()
@@ -772,7 +772,7 @@ class ManagementStockController extends Controller
             ['path' => request()->url()]
         );
 
-        return view('management-stock.reagen-out', compact('paginatedData'));
+        return view('management-stock.reagen-out-react', compact('paginatedData'));
     }
 
     public function reagenExpired(Request $request)
@@ -815,7 +815,7 @@ class ManagementStockController extends Controller
                 return $item;
             });
 
-        return view('dashboard.reagen-expired', compact('reagenExpired'));
+        return view('dashboard.react-expired', compact('reagenExpired'));
     }
 
     public function showCoa($guid)

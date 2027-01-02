@@ -27,7 +27,7 @@ class SettingsController extends Controller
     public function profileSettings()
     {
         $user = auth()->user();
-        return view('settings.profile', compact('user'));
+        return view('settings.react-profile', compact('user'));
     }
 
     public function updateProfile(Request $request)

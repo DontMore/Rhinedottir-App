@@ -49,7 +49,7 @@ class MasterDataReagenController extends Controller
             $storageLocations = StorageLocation::where('organization_guid', $user->organization_guid)->orderBy('code')->get();
         }
 
-        return view('master-data-reagen.index', compact(
+        return view('master-data-reagen.react', compact(
             'reagens', 'groups', 'categories', 'storageLocations', 'organizations'
         ));
     }

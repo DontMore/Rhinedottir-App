@@ -33,7 +33,7 @@ class LogbookController extends Controller
         }
 
         $reagens = $query->paginate(20);
-        return view('logbook.logbook', compact('reagens'));
+        return view('logbook.react', compact('reagens'));
     }
 
     // ✅ TAKE REAGEN: Parameter diubah ke $guid
@@ -51,7 +51,7 @@ class LogbookController extends Controller
         if (!$reagen) {
             abort(404, 'Data reagen tidak ditemukan atau tidak memiliki akses.');
         }
-        return view('logbook.logbook-take', compact('reagen'));
+        return view('logbook.react-take', compact('reagen'));
     }
 
     public function store(Request $request)
@@ -144,7 +144,7 @@ class LogbookController extends Controller
             ->where('organization_guid', $user->organization_guid)
             ->firstOrFail();
 
-        return view('logbook.logbook-history', compact('reagen', 'logbookReagens'));
+        return view('logbook.react-history', compact('reagen', 'logbookReagens'));
     }
 
     // ✅ ADMIN DELETE LOGBOOK HISTORY + ROLLBACK STOCK_HISTORIES
@@ -206,7 +206,7 @@ class LogbookController extends Controller
             ->where('guid', $guid)
             ->firstOrFail();
 
-        return view('logbook.logbook-qrcode', compact('reagenIn'));
+        return view('logbook.react-qrcode', compact('reagenIn'));
     }
 
     // ✅ TAKE ADMIN: Parameter $guid
@@ -224,7 +224,7 @@ class LogbookController extends Controller
             ->where('organization_guid', $user->organization_guid)
             ->pluck('name', 'id');
 
-        return view('logbook.logbook-take-admin', compact('reagen', 'analisList'));
+        return view('logbook.react-take-admin', compact('reagen', 'analisList'));
     }
 
     // ✅ STORE TAKE ADMIN: Gunakan organization_guid

@@ -27,7 +27,7 @@ class MailController extends Controller
     }
 
     public function index(){
-        return view('auth.forgot-password');
+        return view('auth.react-forgot-password');
     }
 
     public function sendResetLink(Request $request)
@@ -49,7 +49,7 @@ class MailController extends Controller
 
     public function resetPassword(string $token)
     {
-        return view('auth.reset-password', ['token' => $token]);
+        return view('auth.react-reset-password', ['token' => $token]);
     }
 
     public function update(Request $request)
